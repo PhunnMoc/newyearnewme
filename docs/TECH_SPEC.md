@@ -144,9 +144,10 @@ interface StudyFolder {
 }
 ```
 
-### 3.4. `users/{uid}/studyCards/{cardId}` *(Kanban Board)*
+### 3.4. `users/{uid}/studyCards/{cardId}` *(Kanban Board & Review Queue)*
 ```ts
-type KanbanColumn = 'backlog' | 'learning' | 'practicing' | 'mastered';
+type KanbanColumn = 'planned' | 'learning' | 'reviewing' | 'mastered';
+type StudyOutputType = 'summary' | 'mini_project' | 'demo';
 
 interface StudyCard {
   id: string;
@@ -163,33 +164,52 @@ interface StudyCard {
     title: string;
     url: string;
   }>;
-  outputNote: string; // bắt buộc không rỗng khi chuyển sang 'mastered'
+  outputType: StudyOutputType; // 'summary' | 'mini_project' | 'demo'
+  outputNote: string;          // bắt buộc không rỗng khi chuyển sang 'mastered'
+  targetWeekKey?: string;      // VD: "2026-W23"
+  masteredAt?: Timestamp;      // thời điểm đạt 'mastered'
+  nextReviewAt?: Timestamp;    // hạn nhắc ôn tập nhẹ (mặc định +30 ngày, sau đó +60 ngày)
+  reviewIntervalDays?: number; // 30 | 60
   pinnedGoalId?: string;
   pinnedYear?: number;
-  pinnedMonth?: number; // 1..12
+  pinnedMonth?: number;        // 1..12
   order: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
 ```
 
-### 3.5. `users/{uid}/studySessions/{sessionId}` *(Weekly Calendar)*
+### 3.5. `users/{uid}/studyInbox/{itemId}` *(Braindump Inbox: Android → Web)*
 ```ts
-interface StudySession {
+type InboxStatus = 'pending' | 'converted' | 'dismissed';
+
+interface StudyInboxItem {
   id: string;
-  cardId: string;
-  cardTitleSnapshot: string; // hiển thị nhanh trên lịch & widget không cần join thêm
-  folderColorSnapshot: string;
-  date: string;              // "YYYY-MM-DD" theo local date
-  startMinute: number;       // 360 (06:00) .. 1380 (23:00)
-  durationMinutes: number;   // bội số 15 hoặc 30 phút
-  isCompleted: boolean;
-  googleEventId?: string;
+  content: string;             // link, sách hoặc ý tưởng gửi nhanh từ Android/Web
+  source: 'android' | 'web';
+  status: InboxStatus;
+  convertedCardId?: string;
+  createdAt: Timestamp;
   updatedAt: Timestamp;
 }
 ```
 
-### 3.6. `users/{uid}/weeklyHealth/{year}-W{ww}` *(VD: `2026-W52`)*
+### 3.6. `users/{uid}/studySessions/{sessionId}` *(Weekly Research — All-day)*
+```ts
+interface StudySession {
+  id: string;
+  cardId: string;
+  cardTitleSnapshot: string;   // hiển thị nhanh trên lịch & widget không cần join thêm
+  folderColorSnapshot: string;
+  weekKey: string;             // ISO week "YYYY-Www"
+  date: string;                // "YYYY-MM-DD" (All-day event theo ngày)
+  isCompleted: boolean;
+  googleEventId?: string;      // All-day event trên sub-calendar "Yearly Study Plan"
+  updatedAt: Timestamp;
+}
+```
+
+### 3.7. `users/{uid}/weeklyHealth/{year}-W{ww}` *(VD: `2026-W52`)*
 ```ts
 interface WeeklyHealthLog {
   weekKey: string;         // ISO week "YYYY-Www" (T2 -> CN)
@@ -204,7 +224,7 @@ interface WeeklyHealthLog {
 }
 ```
 
-### 3.7. `users/{uid}/monthlySavings/{year}-{mm}` *(VD: `2026-12`)*
+### 3.8. `users/{uid}/monthlySavings/{year}-{mm}` *(VD: `2026-12`)*
 ```ts
 type SavingRank = 'none' | 'bronze' | 'silver' | 'gold' | 'diamond';
 
@@ -227,10 +247,11 @@ interface MonthlySavingLog {
 }
 ```
 
-### 3.8. Firestore Composite Indexes dự kiến
+### 3.9. Firestore Composite Indexes dự kiến
 * `goals`: `(year ASC, month ASC, order ASC)`
-* `studyCards`: `(column ASC, order ASC)` và `(folderId ASC, column ASC, order ASC)`
-* `studySessions`: `(date ASC, startMinute ASC)` và `(cardId ASC, date ASC)`
+* `studyCards`: `(column ASC, order ASC)`, `(folderId ASC, column ASC, order ASC)`, và `(column ASC, nextReviewAt ASC)`
+* `studyInbox`: `(status ASC, createdAt DESC)`
+* `studySessions`: `(weekKey ASC, date ASC)` và `(cardId ASC, date ASC)`
 
 ---
 
@@ -244,22 +265,26 @@ Cả Web (`apps/web`) và Android (`apps/android`) phải triển khai thống n
      * **Clean Eating Streak:** Đếm liên tiếp các tuần có `hasCheckedIn == true && eatingOutCount <= 1` (gặp `isFrozen == true` thì bỏ qua; gặp tuần `eatingOutCount > 1` hoặc thiếu xác nhận thì dừng). Nếu tuần hiện tại có `eatingOutCount > 1` thì streak trả về `0` ngay lập tức.
 2. **Dời lịch mục tiêu (Roll-over):**
    * Cập nhật trực tiếp `goal.month = nextMonth` (nếu đang là tháng 12 thì chuyển sang `year + 1, month = 1`) và đặt `goal.rolledFromMonth = oldMonth` (nếu chưa có).
-3. **Hoàn thành Kanban Card → Đồng bộ Goal trên Home:**
-   * Dùng Firestore `writeBatch`: khi `studyCard.column` chuyển thành `'mastered'`, kiểm tra `outputNote.trim().length > 0`; nếu card có `pinnedGoalId`, cập nhật đồng thời `goals/{pinnedGoalId}.status = 'done'`.
-4. **Cập nhật Widget Android (Read-Only + Reload):**
+3. **Hoàn thành Kanban Card → Đồng bộ Goal trên Home & Review Queue:**
+   * Dùng Firestore `writeBatch`: khi `studyCard.column` chuyển thành `'mastered'`, kiểm tra `outputNote.trim().length > 0`, đặt `masteredAt = now`, `reviewIntervalDays = 30`, `nextReviewAt = now + 30 days`; nếu card có `pinnedGoalId`, cập nhật đồng thời `goals/{pinnedGoalId}.status = 'done'`.
+   * Khi người dùng xác nhận đã ôn một item trong **Review Queue**: nếu `reviewIntervalDays == 30` thì nâng lên `60` ngày (`nextReviewAt = now + 60 days`), nếu đã là `60` thì giữ chu kỳ `60` ngày tiếp theo.
+4. **Chuyển đổi Braindump Inbox → StudyCard:**
+   * Dùng Firestore `writeBatch`: tạo `studyCards/{newId}` với `column = 'planned'`, gắn `folderId` & `outputType`, đồng thời cập nhật `studyInbox/{itemId}` sang `status = 'converted'`, `convertedCardId = newId`.
+5. **Cập nhật Widget Android (Read-Only + Reload):**
    * **Khi dùng Android App:** Sau mọi thao tác tạo/sửa dữ liệu trên Home / Học tập / Sức khỏe / Tiết kiệm, app tự build lại `WidgetSnapshot` và ghi vào `DataStore` rồi gọi `updateAll()` cho widget liên quan.
-   * **Khi bấm nút `↻ Reload` trên Widget:** Glance `ActionCallback` đọc 1 lượt dữ liệu cần thiết từ Firestore (tuần hiện tại + chuỗi tuần gần nhất, buổi học hôm nay, card `learning`, tháng tiết kiệm gần nhất, goals năm hiện tại) → ghi `DataStore` kèm `lastSyncedAt` → gọi `updateAll()`.
+   * **Khi bấm nút `↻ Reload` trên Widget:** Glance `ActionCallback` đọc 1 lượt dữ liệu cần thiết từ Firestore (tuần hiện tại + chuỗi tuần gần nhất, lịch Research All-day hôm nay, số mục Review Queue đến hạn, card `learning`, tháng tiết kiệm gần nhất, goals năm hiện tại) → ghi `DataStore` kèm `lastSyncedAt` → gọi `updateAll()`.
 
 ---
 
 ## 5. Đặc tả kỹ thuật Wallpaper Studio (Web Client-side)
 
-* **Engine:** HTML5 Canvas 2D (tải sẵn webfont trước khi vẽ bằng `document.fonts.ready`).
+* **Engine:** HTML5 Canvas 2D (tải sẵn webfont `Playfair Display`, `Raleway`, `Red Hat Mono` trước khi vẽ bằng `document.fonts.ready`).
 * **Export:** `canvas.toBlob('image/png')` tải trực tiếp về máy; không gửi ảnh cá nhân (*Photo Overlay*) lên server.
+* **Tùy chỉnh hiển thị:** Năm hiển thị, câu Quote nghiêng (ẩn/hiện + preset gợi ý), 3 theme (*Dark Pastel*, *Light Pastel*, *Photo Overlay* với slider **Blur `px`** & **Scrim `%`**), toggle *Khung Safe Zone*, *Thanh tiến độ năm*, *Huy hiệu xếp hạng tháng*.
 * **Safe Zone Presets:**
-  * `desktop_16_9`: `2560×1440` (tuỳ chọn `3840×2160`) — padding trái `10%`, đáy `8%`.
-  * `mobile_9_20`: `1080×2400` — padding trên `28%`.
-  * `mobile_9_16`: `1080×1920` — padding trên `25%`.
+  * `desktop_16_9`: `1920×1080` / `2560×1440` / `3840×2160` (4K) — padding trái `10%`, đáy `8%`.
+  * `mobile_9_16`: `1080×1920` — padding trên `25%`, đáy dock.
+  * `mobile_9_20`: `1080×2400` / `1440×3120` — padding trên `28%`, đáy dock.
   * `fold_cover_21_9`: `904×2316` — layout dọc gọn (Tháng hiện tại + 3 deadline gần nhất + thanh tiến độ).
   * `fold_inner_6_5`: `1812×2176` — chừa gutter giữa trục dọc `5%` (vùng bản lề).
 

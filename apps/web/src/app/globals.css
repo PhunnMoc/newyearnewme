@@ -1,0 +1,143 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Chronicle Slate Design System Tokens (docs/DESIGN.md) */
+:root {
+  --primary: #000000;
+  --on-primary: #e2e2e2;
+  --primary-container: #3b3b3b;
+  --on-primary-container: #ffffff;
+  --secondary: #5e5e5e;
+  --on-secondary: #ffffff;
+  --secondary-container: #d4d4d4;
+  --on-secondary-container: #1b1b1b;
+  --error: #ba1a1a;
+  --on-error: #ffffff;
+  --error-container: #ffdad6;
+  --on-error-container: #410002;
+
+  --background: #f9f9f9;
+  --on-background: #1b1b1b;
+  --surface: #f9f9f9;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f3f3f3;
+  --surface-container: #eeeeee;
+  --surface-container-high: #e8e8e8;
+  --surface-container-highest: #e2e2e2;
+  --on-surface: #1b1b1b;
+  --on-surface-variant: #474747;
+  --outline: #777777;
+  --outline-variant: #c6c6c6;
+
+  --pastel-blue-bg: #d3e5ef;
+  --pastel-blue-fg: #183b56;
+  --pastel-green-bg: #dbeddb;
+  --pastel-green-fg: #1b4d2e;
+  --pastel-amber-bg: #fdecc8;
+  --pastel-amber-fg: #6b440b;
+  --pastel-coral-bg: #ffe2dd;
+  --pastel-coral-fg: #8b231c;
+  --pastel-purple-bg: #e8deee;
+  --pastel-purple-fg: #4b2b6b;
+
+  --cat-study: #93c5fd;
+  --cat-health: #86efac;
+  --cat-saving: #fde68a;
+  --cat-other: #d8b4fe;
+
+  --rank-unranked: #919191;
+  --rank-bronze: #fdba74;
+  --rank-silver: #cbd5e1;
+  --rank-gold: #fde68a;
+  --rank-diamond: #93c5fd;
+}
+
+.dark {
+  --primary: #ffffff;
+  --on-primary: #1b1b1b;
+  --primary-container: #d4d4d4;
+  --on-primary-container: #000000;
+  --secondary: #c6c6c6;
+  --on-secondary: #1b1b1b;
+  --secondary-container: #474747;
+  --on-secondary-container: #e2e2e2;
+  --error: #ffb4ab;
+  --on-error: #690005;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+
+  --background: #131313;
+  --on-background: #e2e2e2;
+  --surface: #131313;
+  --surface-container-lowest: #0e0e0e;
+  --surface-container-low: #1b1b1b;
+  --surface-container: #1f1f1f;
+  --surface-container-high: #2a2a2a;
+  --surface-container-highest: #353535;
+  --on-surface: #e2e2e2;
+  --on-surface-variant: #c6c6c6;
+  --outline: #919191;
+  --outline-variant: #474747;
+
+  --pastel-blue-bg: #1e3242;
+  --pastel-blue-fg: #93c5fd;
+  --pastel-green-bg: #1e3528;
+  --pastel-green-fg: #86efac;
+  --pastel-amber-bg: #3a2e1a;
+  --pastel-amber-fg: #fde68a;
+  --pastel-coral-bg: #3f2021;
+  --pastel-coral-fg: #fca5a5;
+  --pastel-purple-bg: #2e233b;
+  --pastel-purple-fg: #d8b4fe;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--on-background);
+  --color-surface: var(--surface);
+  --color-surface-lowest: var(--surface-container-lowest);
+  --color-surface-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-high: var(--surface-container-high);
+  --color-surface-highest: var(--surface-container-highest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-error: var(--error);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
+
+  --color-cat-study: var(--cat-study);
+  --color-cat-health: var(--cat-health);
+  --color-cat-saving: var(--cat-saving);
+  --color-cat-other: var(--cat-other);
+
+  --color-rank-unranked: var(--rank-unranked);
+  --color-rank-bronze: var(--rank-bronze);
+  --color-rank-silver: var(--rank-silver);
+  --color-rank-gold: var(--rank-gold);
+  --color-rank-diamond: var(--rank-diamond);
+
+  --font-serif: var(--font-playfair), Georgia, serif;
+  --font-sans: var(--font-raleway), system-ui, sans-serif;
+  --font-mono: var(--font-red-hat-mono), ui-monospace, monospace;
+}
+
+body {
+  background: var(--background);
+  color: var(--on-background);
+  font-family: var(--font-sans);
+}
+
+.font-editorial {
+  font-family: var(--font-serif);
+}
+
+.tabular-metric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

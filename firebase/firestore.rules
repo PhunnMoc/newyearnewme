@@ -1,0 +1,526 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model (newyearnewme — docs/TECH_SPEC.md Section 3)
+// ===============================================================
+//
+// All user data is strictly isolated under users/{userId}/...
+// Only the authenticated owner (request.auth.uid == userId) can read/write.
+//
+// 1. Document: users/{userId}/settings/general
+//    Fields:
+//      - weekStartDay: string (required, must be 'MON')
+//      - studyWipLimit: int (required, 1..50)
+//      - fixedExpenses: list (required, max 100 items)
+//      - savingRanks: map (required, keys: bronze, silver, gold, diamond;
+//          0 <= bronze < silver < gold < diamond <= 1_000_000_000_000)
+//      - weightGoal: map (required, keys: startKg, targetKg, targetYear, targetMonth;
+//          0 < kg <= 500, year 2020..2100, month 1..12)
+//      - googleCalendar: map (optional/nullable, keys: calendarId, calendarName, lastSyncedAt?)
+//      - updatedAt: timestamp (required)
+//
+// 2. Collection: users/{userId}/goals/{goalId}
+//    Fields:
+//      - id: string (required, == goalId, 1..128 chars, immutable)
+//      - year: int (required, 2020..2100)
+//      - month: int (required, 1..12)
+//      - title: string (required, 1..200 chars)
+//      - category: string (required, 'study' | 'health' | 'saving' | 'other')
+//      - status: string (required, 'todo' | 'in_progress' | 'done')
+//      - rolledFromMonth: int (optional/nullable, 1..12)
+//      - linkedStudyCardId: string (optional/nullable, 1..128 chars)
+//      - order: number (required, 0..1_000_000)
+//      - createdAt: timestamp (required, immutable)
+//      - updatedAt: timestamp (required)
+//
+// 3. Collection: users/{userId}/studyFolders/{folderId}
+//    Fields:
+//      - id: string (required, == folderId, 1..128 chars, immutable)
+//      - name: string (required, 1..100 chars)
+//      - color: string (required, 'blue' | 'green' | 'amber' | 'coral' | 'lavender')
+//      - order: number (required, 0..1_000_000)
+//      - createdAt: timestamp (required, immutable)
+//
+// 4. Collection: users/{userId}/studyCards/{cardId}
+//    Fields:
+//      - id: string (required, == cardId, 1..128 chars, immutable)
+//      - folderId: string (required, 1..128 chars)
+//      - title: string (required, 1..200 chars)
+//      - column: string (required, 'planned' | 'learning' | 'reviewing' | 'mastered')
+//      - estimatedMinutes: int (required, 0..100_000)
+//      - checklist: list (required, max 100 items)
+//      - links: list (required, max 50 items)
+//      - outputType: string (required, 'summary' | 'mini_project' | 'demo')
+//      - outputNote: string (required, 0..10_000 chars; non-blank when column == 'mastered')
+//      - targetWeekKey: string (optional/nullable, ISO week YYYY-Www)
+//      - masteredAt: timestamp (optional/nullable)
+//      - nextReviewAt: timestamp (optional/nullable)
+//      - reviewIntervalDays: int (optional/nullable, 30 | 60)
+//      - pinnedGoalId: string (optional/nullable, 1..128 chars)
+//      - pinnedYear: int (optional/nullable, 2020..2100)
+//      - pinnedMonth: int (optional/nullable, 1..12)
+//      - order: number (required, 0..1_000_000)
+//      - createdAt: timestamp (required, immutable)
+//      - updatedAt: timestamp (required)
+//
+// 5. Collection: users/{userId}/studyInbox/{itemId}
+//    Fields:
+//      - id: string (required, == itemId, 1..128 chars, immutable)
+//      - content: string (required, 1..2_000 chars)
+//      - source: string (required, 'android' | 'web', immutable)
+//      - status: string (required, 'pending' | 'converted' | 'dismissed')
+//      - convertedCardId: string (optional/nullable, required non-empty when status == 'converted')
+//      - createdAt: timestamp (required, immutable)
+//      - updatedAt: timestamp (required)
+//
+// 6. Collection: users/{userId}/studySessions/{sessionId}
+//    Fields:
+//      - id: string (required, == sessionId, 1..128 chars, immutable)
+//      - cardId: string (required, 1..128 chars, immutable)
+//      - cardTitleSnapshot: string (required, 1..200 chars)
+//      - folderColorSnapshot: string (required, 'blue' | 'green' | 'amber' | 'coral' | 'lavender')
+//      - weekKey: string (required, ISO week YYYY-Www)
+//      - date: string (required, YYYY-MM-DD)
+//      - isCompleted: bool (required)
+//      - googleEventId: string (optional/nullable, 1..256 chars)
+//      - updatedAt: timestamp (required)
+//
+// 7. Collection: users/{userId}/weeklyHealth/{weekKey}
+//    Document ID: YYYY-Www (e.g., 2026-W52)
+//    Fields:
+//      - weekKey: string (required, == doc ID, YYYY-Www, immutable)
+//      - year: int (required, 2020..2100, immutable)
+//      - isoWeek: int (required, 1..53, immutable)
+//      - gymCount: int (required, 0..50)
+//      - eatingOutCount: int (required, 0..100)
+//      - weightKg: number (optional/nullable, > 0 && <= 500)
+//      - isFrozen: bool (required)
+//      - hasCheckedIn: bool (required)
+//      - updatedAt: timestamp (required)
+//
+// 8. Collection: users/{userId}/monthlySavings/{monthKey}
+//    Document ID: YYYY-MM (e.g., 2026-12)
+//    Fields:
+//      - monthKey: string (required, == doc ID, YYYY-MM, immutable)
+//      - year: int (required, 2020..2100, immutable)
+//      - month: int (required, 1..12, immutable)
+//      - income: number (required, 0..1_000_000_000_000)
+//      - fixedExpensesSnapshot: list (required, max 100 items)
+//      - fixedExpensesTotal: number (required, 0..1_000_000_000_000)
+//      - otherExpenses: number (required, 0..1_000_000_000_000)
+//      - savedAmount: number (required, == income - fixedExpensesTotal - otherExpenses)
+//      - standardThresholdSnapshot: number (required, 0..1_000_000_000_000)
+//      - rankSnapshot: string (required, 'none' | 'bronze' | 'silver' | 'gold' | 'diamond')
+//      - updatedAt: timestamp (required)
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || data[field] == null ||
+        isValidString(data[field], minLen, maxLen);
+    }
+
+    function isValidOptionalInt(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null ||
+        (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null ||
+        (data[field] is number && data[field] > minVal && data[field] <= maxVal);
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] == null ||
+        data[field] is timestamp;
+    }
+
+    function isValidYear(val) {
+      return val is int && val >= 2020 && val <= 2100;
+    }
+
+    function isValidMonth(val) {
+      return val is int && val >= 1 && val <= 12;
+    }
+
+    function isValidIsoWeek(val) {
+      return val is int && val >= 1 && val <= 53;
+    }
+
+    function isValidWeekKey(val) {
+      return val is string && val.matches('^\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])$');
+    }
+
+    function isValidMonthKey(val) {
+      return val is string && val.matches('^\\d{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function isValidDateYmd(val) {
+      return val is string && val.matches('^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$');
+    }
+
+    function isValidFolderColor(val) {
+      return val in ['blue', 'green', 'amber', 'coral', 'lavender'];
+    }
+
+    function isValidMoney(val) {
+      return val is number && val >= 0 && val <= 1000000000000;
+    }
+
+    function isValidOrder(val) {
+      return val is number && val >= 0 && val <= 1000000;
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ===============================================================
+
+    // 1. users/{userId}/settings/general
+    function isValidSavingRanks(ranks) {
+      return ranks is map &&
+        hasOnlyAllowedFields(ranks, ['bronze', 'silver', 'gold', 'diamond']) &&
+        hasRequiredFields(ranks, ['bronze', 'silver', 'gold', 'diamond']) &&
+        isValidMoney(ranks.bronze) &&
+        isValidMoney(ranks.silver) &&
+        isValidMoney(ranks.gold) &&
+        isValidMoney(ranks.diamond) &&
+        ranks.bronze < ranks.silver &&
+        ranks.silver < ranks.gold &&
+        ranks.gold < ranks.diamond;
+    }
+
+    function isValidWeightGoal(wg) {
+      return wg is map &&
+        hasOnlyAllowedFields(wg, ['startKg', 'targetKg', 'targetYear', 'targetMonth']) &&
+        hasRequiredFields(wg, ['startKg', 'targetKg', 'targetYear', 'targetMonth']) &&
+        wg.startKg is number && wg.startKg > 0 && wg.startKg <= 500 &&
+        wg.targetKg is number && wg.targetKg > 0 && wg.targetKg <= 500 &&
+        isValidYear(wg.targetYear) &&
+        isValidMonth(wg.targetMonth);
+    }
+
+    function isValidGoogleCalendarConfig(data) {
+      return !('googleCalendar' in data) || data.googleCalendar == null || (
+        data.googleCalendar is map &&
+        hasOnlyAllowedFields(data.googleCalendar, ['calendarId', 'calendarName', 'lastSyncedAt']) &&
+        hasRequiredFields(data.googleCalendar, ['calendarId', 'calendarName']) &&
+        isValidString(data.googleCalendar.calendarId, 1, 256) &&
+        isValidString(data.googleCalendar.calendarName, 1, 120) &&
+        isValidOptionalTimestamp(data.googleCalendar, 'lastSyncedAt')
+      );
+    }
+
+    function isValidUserSettings(data) {
+      return hasOnlyAllowedFields(data, [
+          'weekStartDay', 'studyWipLimit', 'fixedExpenses',
+          'savingRanks', 'weightGoal', 'googleCalendar', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'weekStartDay', 'studyWipLimit', 'fixedExpenses',
+          'savingRanks', 'weightGoal', 'updatedAt'
+        ]) &&
+        data.weekStartDay == 'MON' &&
+        data.studyWipLimit is int && data.studyWipLimit >= 1 && data.studyWipLimit <= 50 &&
+        isValidList(data.fixedExpenses, 100) &&
+        isValidSavingRanks(data.savingRanks) &&
+        isValidWeightGoal(data.weightGoal) &&
+        isValidGoogleCalendarConfig(data) &&
+        data.updatedAt is timestamp;
+    }
+
+    // 2. users/{userId}/goals/{goalId}
+    function isValidGoal(data, goalId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'year', 'month', 'title', 'category', 'status',
+          'rolledFromMonth', 'linkedStudyCardId', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'year', 'month', 'title', 'category', 'status',
+          'order', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) && data.id == goalId &&
+        isValidYear(data.year) &&
+        isValidMonth(data.month) &&
+        isValidString(data.title, 1, 200) &&
+        data.category in ['study', 'health', 'saving', 'other'] &&
+        data.status in ['todo', 'in_progress', 'done'] &&
+        isValidOptionalInt(data, 'rolledFromMonth', 1, 12) &&
+        isValidOptionalString(data, 'linkedStudyCardId', 1, 128) &&
+        isValidOrder(data.order) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 3. users/{userId}/studyFolders/{folderId}
+    function isValidStudyFolder(data, folderId) {
+      return hasOnlyAllowedFields(data, ['id', 'name', 'color', 'order', 'createdAt']) &&
+        hasRequiredFields(data, ['id', 'name', 'color', 'order', 'createdAt']) &&
+        isValidString(data.id, 1, 128) && data.id == folderId &&
+        isValidString(data.name, 1, 100) &&
+        isValidFolderColor(data.color) &&
+        isValidOrder(data.order) &&
+        data.createdAt is timestamp;
+    }
+
+    // 4. users/{userId}/studyCards/{cardId}
+    function isValidStudyCard(data, cardId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'folderId', 'title', 'column', 'estimatedMinutes',
+          'checklist', 'links', 'outputType', 'outputNote',
+          'targetWeekKey', 'masteredAt', 'nextReviewAt', 'reviewIntervalDays',
+          'pinnedGoalId', 'pinnedYear', 'pinnedMonth',
+          'order', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'folderId', 'title', 'column', 'estimatedMinutes',
+          'checklist', 'links', 'outputType', 'outputNote',
+          'order', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) && data.id == cardId &&
+        isValidString(data.folderId, 1, 128) &&
+        isValidString(data.title, 1, 200) &&
+        data.column in ['planned', 'learning', 'reviewing', 'mastered'] &&
+        data.estimatedMinutes is int && data.estimatedMinutes >= 0 && data.estimatedMinutes <= 100000 &&
+        isValidList(data.checklist, 100) &&
+        isValidList(data.links, 50) &&
+        data.outputType in ['summary', 'mini_project', 'demo'] &&
+        isValidString(data.outputNote, 0, 10000) &&
+        (data.column != 'mastered' || data.outputNote.trim().size() > 0) &&
+        (!('targetWeekKey' in data) || data.targetWeekKey == null || isValidWeekKey(data.targetWeekKey)) &&
+        isValidOptionalTimestamp(data, 'masteredAt') &&
+        isValidOptionalTimestamp(data, 'nextReviewAt') &&
+        (!('reviewIntervalDays' in data) || data.reviewIntervalDays == null || data.reviewIntervalDays in [30, 60]) &&
+        isValidOptionalString(data, 'pinnedGoalId', 1, 128) &&
+        isValidOptionalInt(data, 'pinnedYear', 2020, 2100) &&
+        isValidOptionalInt(data, 'pinnedMonth', 1, 12) &&
+        isValidOrder(data.order) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 5. users/{userId}/studyInbox/{itemId}
+    function isValidStudyInboxItem(data, itemId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'content', 'source', 'status', 'convertedCardId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'content', 'source', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) && data.id == itemId &&
+        isValidString(data.content, 1, 2000) &&
+        data.source in ['android', 'web'] &&
+        data.status in ['pending', 'converted', 'dismissed'] &&
+        isValidOptionalString(data, 'convertedCardId', 1, 128) &&
+        (data.status != 'converted' || ('convertedCardId' in data && data.convertedCardId is string && data.convertedCardId.size() >= 1)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 6. users/{userId}/studySessions/{sessionId}
+    function isValidStudySession(data, sessionId) {
+      return hasOnlyAllowedFields(data, [
+          'id', 'cardId', 'cardTitleSnapshot', 'folderColorSnapshot',
+          'weekKey', 'date', 'isCompleted', 'googleEventId', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'id', 'cardId', 'cardTitleSnapshot', 'folderColorSnapshot',
+          'weekKey', 'date', 'isCompleted', 'updatedAt'
+        ]) &&
+        isValidString(data.id, 1, 128) && data.id == sessionId &&
+        isValidString(data.cardId, 1, 128) &&
+        isValidString(data.cardTitleSnapshot, 1, 200) &&
+        isValidFolderColor(data.folderColorSnapshot) &&
+        isValidWeekKey(data.weekKey) &&
+        isValidDateYmd(data.date) &&
+        data.isCompleted is bool &&
+        isValidOptionalString(data, 'googleEventId', 1, 256) &&
+        data.updatedAt is timestamp;
+    }
+
+    // 7. users/{userId}/weeklyHealth/{weekKey}
+    function isValidWeeklyHealthLog(data, weekKey) {
+      return hasOnlyAllowedFields(data, [
+          'weekKey', 'year', 'isoWeek', 'gymCount', 'eatingOutCount',
+          'weightKg', 'isFrozen', 'hasCheckedIn', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'weekKey', 'year', 'isoWeek', 'gymCount', 'eatingOutCount',
+          'isFrozen', 'hasCheckedIn', 'updatedAt'
+        ]) &&
+        isValidWeekKey(data.weekKey) && data.weekKey == weekKey &&
+        isValidYear(data.year) &&
+        isValidIsoWeek(data.isoWeek) &&
+        data.gymCount is int && data.gymCount >= 0 && data.gymCount <= 50 &&
+        data.eatingOutCount is int && data.eatingOutCount >= 0 && data.eatingOutCount <= 100 &&
+        isValidOptionalNumber(data, 'weightKg', 0, 500) &&
+        data.isFrozen is bool &&
+        data.hasCheckedIn is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    // 8. users/{userId}/monthlySavings/{monthKey}
+    function isValidMonthlySavingLog(data, monthKey) {
+      return hasOnlyAllowedFields(data, [
+          'monthKey', 'year', 'month', 'income', 'fixedExpensesSnapshot',
+          'fixedExpensesTotal', 'otherExpenses', 'savedAmount',
+          'standardThresholdSnapshot', 'rankSnapshot', 'updatedAt'
+        ]) &&
+        hasRequiredFields(data, [
+          'monthKey', 'year', 'month', 'income', 'fixedExpensesSnapshot',
+          'fixedExpensesTotal', 'otherExpenses', 'savedAmount',
+          'standardThresholdSnapshot', 'rankSnapshot', 'updatedAt'
+        ]) &&
+        isValidMonthKey(data.monthKey) && data.monthKey == monthKey &&
+        isValidYear(data.year) &&
+        isValidMonth(data.month) &&
+        isValidMoney(data.income) &&
+        isValidList(data.fixedExpensesSnapshot, 100) &&
+        isValidMoney(data.fixedExpensesTotal) &&
+        isValidMoney(data.otherExpenses) &&
+        data.savedAmount is number &&
+        data.savedAmount >= -1000000000000 && data.savedAmount <= 1000000000000 &&
+        math.abs(data.savedAmount - (data.income - data.fixedExpensesTotal - data.otherExpenses)) < 0.01 &&
+        isValidMoney(data.standardThresholdSnapshot) &&
+        data.rankSnapshot in ['none', 'bronze', 'silver', 'gold', 'diamond'] &&
+        data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Match Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      // 1. User Settings (singleton document)
+      match /settings/general {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && uidUnchanged() && isValidUserSettings(request.resource.data);
+        allow update: if isOwner(userId) && uidNotModified() && isValidUserSettings(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+
+      // 2. Yearly Goals (Home — Overall 12 Months)
+      // Supports writeBatch updates (e.g., setting status='done' when pinned studyCard is mastered)
+      match /goals/{goalId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && uidUnchanged() && isValidGoal(request.resource.data, goalId);
+        allow update: if isOwner(userId) && uidNotModified() &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+          isValidGoal(request.resource.data, goalId);
+        allow delete: if isOwner(userId);
+      }
+
+      // 3. Study Folders
+      match /studyFolders/{folderId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && uidUnchanged() && isValidStudyFolder(request.resource.data, folderId);
+        allow update: if isOwner(userId) && uidNotModified() &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+          isValidStudyFolder(request.resource.data, folderId);
+        allow delete: if isOwner(userId);
+      }
+
+      // 4. Study Cards (Kanban Board & Review Queue)
+      // Supports writeBatch (mastered -> goal done, inbox -> studyCard)
+      match /studyCards/{cardId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && uidUnchanged() && isValidStudyCard(request.resource.data, cardId);
+        allow update: if isOwner(userId) && uidNotModified() &&
+          areImmutableFieldsUnchanged(['id', 'createdAt']) &&
+          isValidStudyCard(request.resource.data, cardId);
+        allow delete: if isOwner(userId);
+      }
+
+      // 5. Study Inbox (Braindump Inbox: Android -> Web)
+      // Supports writeBatch (inbox status='converted' + studyCard create)
+      match /studyInbox/{itemId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && uidUnchanged() && isValidStudyInboxItem(request.resource.data, itemId);
+        allow update: if isOwner(userId) && uidNotModified() &&
+          areImmutableFieldsUnchanged(['id', 'source', 'createdAt']) &&
+          isValidStudyInboxItem(request.resource.data, itemId);
+        allow delete: if isOwner(userId);
+      }
+
+      // 6. Study Sessions (Weekly Research — All-day)
+      match /studySessions/{sessionId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && uidUnchanged() && isValidStudySession(request.resource.data, sessionId);
+        allow update: if isOwner(userId) && uidNotModified() &&
+          areImmutableFieldsUnchanged(['id', 'cardId']) &&
+          isValidStudySession(request.resource.data, sessionId);
+        allow delete: if isOwner(userId);
+      }
+
+      // 7. Weekly Health Logs
+      match /weeklyHealth/{weekKey} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && uidUnchanged() && isValidWeeklyHealthLog(request.resource.data, weekKey);
+        allow update: if isOwner(userId) && uidNotModified() &&
+          areImmutableFieldsUnchanged(['weekKey', 'year', 'isoWeek']) &&
+          isValidWeeklyHealthLog(request.resource.data, weekKey);
+        allow delete: if isOwner(userId);
+      }
+
+      // 8. Monthly Savings Logs
+      match /monthlySavings/{monthKey} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && uidUnchanged() && isValidMonthlySavingLog(request.resource.data, monthKey);
+        allow update: if isOwner(userId) && uidNotModified() &&
+          areImmutableFieldsUnchanged(['monthKey', 'year', 'month']) &&
+          isValidMonthlySavingLog(request.resource.data, monthKey);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Default deny for all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
