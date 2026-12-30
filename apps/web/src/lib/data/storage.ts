@@ -6,8 +6,10 @@ import {
   type StudyInboxItem,
   type StudySession,
   type UserSettings,
+  type WeeklyHealthLog,
   type YearlyGoal,
 } from "@/types/domain";
+import { getPreviousIsoWeekKey, parseIsoWeekKey } from "@/lib/domain";
 
 export const COLLECTIONS = {
   settings: "settings",
@@ -27,6 +29,7 @@ export const LOCAL_KEYS = {
   studyCards: "chronicle_v1_study_cards",
   studyInbox: "chronicle_v1_study_inbox",
   studySessions: "chronicle_v1_study_sessions",
+  weeklyHealth: "chronicle_v1_weekly_health",
   monthlySavings: "chronicle_v1_monthly_savings",
 } as const;
 
@@ -223,5 +226,43 @@ export function createDemoSessions(weekKey: string, dates: string[]): StudySessi
       date: dates[3] ?? dates[0],
       isCompleted: false,
     },
+  ];
+}
+
+export function createDemoWeeklyHealth(currentWeekKey: string): WeeklyHealthLog[] {
+  const w0 = currentWeekKey;
+  const w1 = getPreviousIsoWeekKey(w0);
+  const w2 = getPreviousIsoWeekKey(w1);
+  const w3 = getPreviousIsoWeekKey(w2);
+  const w4 = getPreviousIsoWeekKey(w3);
+  const w5 = getPreviousIsoWeekKey(w4);
+
+  const make = (
+    weekKey: string,
+    gymCount: number,
+    eatingOutCount: number,
+    weightKg: number,
+    isFrozen = false
+  ): WeeklyHealthLog => {
+    const parsed = parseIsoWeekKey(weekKey) ?? { isoYear: 2026, isoWeek: 1 };
+    return {
+      weekKey,
+      year: parsed.isoYear,
+      isoWeek: parsed.isoWeek,
+      gymCount,
+      eatingOutCount,
+      weightKg,
+      isFrozen,
+      hasCheckedIn: true,
+    };
+  };
+
+  return [
+    make(w5, 3, 1, 68.0),
+    make(w4, 4, 0, 67.6),
+    make(w3, 0, 0, 67.5, true), // frozen travel/sick week
+    make(w2, 3, 1, 67.1),
+    make(w1, 3, 0, 66.8),
+    make(w0, 2, 0, 66.4),
   ];
 }
