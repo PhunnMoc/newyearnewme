@@ -1,0 +1,754 @@
+"use client";
+
+import Link from "next/link";
+import {
+  ArrowLeft,
+  Check,
+  Columns2,
+  Download,
+  ImagePlus,
+  Monitor,
+  RectangleVertical,
+  RotateCcw,
+  ShieldAlert,
+  Smartphone,
+  Sparkles,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from "react";
+import { useClientNow, useYear } from "@/contexts/YearContext";
+import {
+  DEFAULT_QUOTE,
+  DEVICE_GROUPS,
+  QUOTE_PRESETS,
+  getDeviceGroupById,
+  getPresetById,
+  type DeviceGroupId,
+  type MobileLayoutMode,
+  type WallpaperPresetId,
+  type WallpaperTheme,
+} from "./presets";
+import {
+  exportWallpaperPng,
+  renderWallpaper,
+  type WallpaperRenderOptions,
+} from "./renderer";
+import { useWallpaperData } from "./useWallpaperData";
+
+const DEVICE_ICONS: Record<DeviceGroupId, LucideIcon> = {
+  desktop: Monitor,
+  mobile: Smartphone,
+  fold_cover: RectangleVertical,
+  fold_inner: Columns2,
+};
+
+const THEME_OPTIONS: ReadonlyArray<{
+  id: WallpaperTheme;
+  label: string;
+}> = [
+  { id: "dark_pastel", label: "Tối" },
+  { id: "light_pastel", label: "Trắng" },
+  { id: "photo_overlay", label: "Ảnh Overlay" },
+];
+
+interface LoadedPhoto {
+  image: HTMLImageElement;
+  name: string;
+  objectUrl: string;
+}
+
+interface ToggleRowProps {
+  id: string;
+  label: string;
+  description?: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+function ToggleRow({
+  id,
+  label,
+  description,
+  checked,
+  onChange,
+}: ToggleRowProps) {
+  return (
+    <div className="flex items-start justify-between gap-3 py-2">
+      <label htmlFor={id} className="cursor-pointer select-none">
+        <span className="block text-sm font-medium text-on-surface">
+          {label}
+        </span>
+        {description && (
+          <span className="mt-0.5 block text-xs text-on-surface-variant">
+            {description}
+          </span>
+        )}
+      </label>
+      <button
+        id={id}
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer ${
+          checked
+            ? "border-primary bg-primary"
+            : "border-outline-variant bg-surface-high"
+        }`}
+      >
+        <span
+          className={`inline-block h-3.5 w-3.5 rounded-full transition-transform duration-150 ${
+            checked
+              ? "translate-x-4 bg-on-primary"
+              : "translate-x-0.5 bg-on-surface-variant"
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
+
+export function WallpaperStudio() {
+  const { year } = useYear();
+  const clientNow = useClientNow();
+
+  // Studio customization state
+  const [presetId, setPresetId] = useState<WallpaperPresetId>("desktop_fhd");
+  const [theme, setTheme] = useState<WallpaperTheme>("dark_pastel");
+  const [customYear, setCustomYear] = useState<number | null>(null);
+  const [showQuote, setShowQuote] = useState(true);
+  const [quote, setQuote] = useState(DEFAULT_QUOTE);
+  const [showSafeZone, setShowSafeZone] = useState(true);
+  const [showYearProgress, setShowYearProgress] = useState(true);
+  const [showRankBadges, setShowRankBadges] = useState(true);
+  const [mobileLayoutMode, setMobileLayoutMode] =
+    useState<MobileLayoutMode>("grid_2x6");
+
+  // Photo Overlay state (100% client-side)
+  const [photo, setPhoto] = useState<LoadedPhoto | null>(null);
+  const [photoBlurPx, setPhotoBlurPx] = useState(6);
+  const [photoScrimPct, setPhotoScrimPct] = useState(48);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
+  // Export state
+  const [exporting, setExporting] = useState(false);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
+
+  const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const photoUrlRef = useRef<string | null>(null);
+
+  const displayYear = customYear ?? year;
+  const currentMonth = clientNow ? clientNow.getMonth() + 1 : 1;
+  const preset = getPresetById(presetId);
+  const activeDeviceGroup = getDeviceGroupById(preset.deviceGroup);
+
+  const { goals, savings, savingsByMonth, loading, source } =
+    useWallpaperData(displayYear);
+
+  // Clean up object URL on unmount only
+  useEffect(() => {
+    return () => {
+      if (photoUrlRef.current) {
+        URL.revokeObjectURL(photoUrlRef.current);
+        photoUrlRef.current = null;
+      }
+    };
+  }, []);
+
+  const renderOptions: WallpaperRenderOptions = useMemo(
+    () => ({
+      preset: getPresetById(presetId),
+      theme,
+      displayYear,
+      currentMonth,
+      now: clientNow,
+      goals,
+      savingsByMonth,
+      showQuote,
+      quote,
+      showSafeZone,
+      showYearProgress,
+      showRankBadges,
+      mobileLayoutMode,
+      photoImage: photo?.image ?? null,
+      photoBlurPx,
+      photoScrimPct,
+    }),
+    [
+      clientNow,
+      currentMonth,
+      displayYear,
+      goals,
+      mobileLayoutMode,
+      photo,
+      photoBlurPx,
+      photoScrimPct,
+      presetId,
+      quote,
+      savingsByMonth,
+      showQuote,
+      showRankBadges,
+      showSafeZone,
+      showYearProgress,
+      theme,
+    ]
+  );
+
+  // Redraw preview canvas whenever options or live data change
+  useEffect(() => {
+    const canvas = previewCanvasRef.current;
+    if (!canvas) return;
+
+    let cancelled = false;
+    const frameId = window.requestAnimationFrame(() => {
+      if (cancelled) return;
+      void renderWallpaper(canvas, renderOptions);
+    });
+
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(frameId);
+    };
+  }, [renderOptions]);
+
+  const handleSelectDeviceGroup = (groupId: DeviceGroupId) => {
+    const group = getDeviceGroupById(groupId);
+    setPresetId(group.defaultPresetId);
+    setExportMessage(null);
+  };
+
+  const handlePhotoSelect = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setPhotoError("Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP...).");
+      return;
+    }
+
+    setPhotoError(null);
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      if (photoUrlRef.current) {
+        URL.revokeObjectURL(photoUrlRef.current);
+      }
+      photoUrlRef.current = objectUrl;
+      setPhoto({ image: img, name: file.name, objectUrl });
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setPhotoError("Không thể đọc tệp ảnh này. Vui lòng thử ảnh khác.");
+    };
+    img.src = objectUrl;
+  };
+
+  const handleClearPhoto = () => {
+    if (photoUrlRef.current) {
+      URL.revokeObjectURL(photoUrlRef.current);
+      photoUrlRef.current = null;
+    }
+    setPhoto(null);
+    setPhotoError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleReset = () => {
+    setPresetId("desktop_fhd");
+    setTheme("dark_pastel");
+    setCustomYear(null);
+    setShowQuote(true);
+    setQuote(DEFAULT_QUOTE);
+    setShowSafeZone(true);
+    setShowYearProgress(true);
+    setShowRankBadges(true);
+    setMobileLayoutMode("grid_2x6");
+    setPhotoBlurPx(6);
+    setPhotoScrimPct(48);
+    setExportMessage(null);
+    handleClearPhoto();
+  };
+
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    setExportMessage(null);
+    try {
+      const filename = await exportWallpaperPng(renderOptions);
+      setExportMessage(`Đã tải ${filename}`);
+    } catch (err) {
+      setExportMessage(
+        err instanceof Error ? err.message : "Xuất ảnh PNG thất bại."
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Bar */}
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b border-outline-variant pb-5">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-on-surface-variant transition-colors duration-150 hover:text-on-surface"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Quay lại Home
+          </Link>
+          <h1 className="font-editorial mt-2 text-3xl font-semibold tracking-tight text-on-surface">
+            Thiết kế &amp; Xuất Wallpaper
+          </h1>
+          <p className="mt-1 text-sm text-on-surface-variant">
+            Xem trước theo vùng an toàn của từng thiết bị, tùy chỉnh chủ đề &amp;
+            câu Quote và xuất ảnh PNG sắc nét ngay trên trình duyệt.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2.5">
+          {exportMessage && (
+            <span className="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs text-on-surface-variant">
+              <Check className="h-3.5 w-3.5 text-cat-health" />
+              {exportMessage}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={exporting}
+            className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 disabled:opacity-60 cursor-pointer"
+          >
+            <Download className="h-4 w-4" />
+            {exporting ? "Đang xuất PNG..." : "Xuất ảnh PNG"}
+          </button>
+        </div>
+      </header>
+
+      {/* Main 2-Column Studio Workspace */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        {/* Left / Main Stage */}
+        <section className="flex min-w-0 flex-col gap-4">
+          {/* Device Quick-Switch + Resolution + Theme Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-outline-variant bg-surface-container p-3">
+            {/* Device Tabs */}
+            <div
+              role="tablist"
+              aria-label="Chọn thiết bị"
+              className="flex flex-wrap items-center gap-1"
+            >
+              {DEVICE_GROUPS.map((group) => {
+                const Icon = DEVICE_ICONS[group.id];
+                const isActive = preset.deviceGroup === group.id;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => handleSelectDeviceGroup(group.id)}
+                    className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                      isActive
+                        ? "bg-primary text-on-primary"
+                        : "text-on-surface-variant hover:bg-surface-high hover:text-on-surface"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{group.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Resolution Selector & Theme Segmented Buttons */}
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                aria-label="Chọn độ phân giải"
+                value={preset.id}
+                onChange={(e) => {
+                  setPresetId(e.target.value as WallpaperPresetId);
+                  setExportMessage(null);
+                }}
+                className="tabular-metric rounded border border-outline-variant bg-surface-low px-2.5 py-1.5 text-xs font-medium text-on-surface focus:border-outline focus:outline-none"
+              >
+                {activeDeviceGroup.presetIds.map((id) => {
+                  const p = getPresetById(id);
+                  return (
+                    <option key={p.id} value={p.id}>
+                      {p.resolutionLabel}
+                    </option>
+                  );
+                })}
+              </select>
+
+              <div
+                role="group"
+                aria-label="Chủ đề hình nền"
+                className="inline-flex rounded border border-outline-variant bg-surface-low p-0.5"
+              >
+                {THEME_OPTIONS.map((opt) => {
+                  const active = theme === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setTheme(opt.id)}
+                      className={`rounded-sm px-2.5 py-1 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                        active
+                          ? "bg-surface-highest text-on-surface"
+                          : "text-on-surface-variant hover:text-on-surface"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Live Canvas Preview Stage */}
+          <div className="relative flex min-h-[420px] flex-1 flex-col items-center justify-center rounded-md border border-outline-variant bg-surface-lowest p-5 sm:p-6">
+            <div className="flex w-full items-center justify-center overflow-hidden">
+              <canvas
+                ref={previewCanvasRef}
+                aria-label={`Xem trước Wallpaper ${preset.label} năm ${displayYear}`}
+                className="max-h-[64vh] max-w-full rounded border border-outline-variant/80 object-contain"
+                style={{
+                  aspectRatio: `${preset.width} / ${preset.height}`,
+                }}
+              />
+            </div>
+
+            {showSafeZone && (
+              <div className="mt-4 inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-2.5 py-1 text-[11px] text-on-surface-variant">
+                <ShieldAlert className="h-3.5 w-3.5 text-cat-saving" />
+                <span>
+                  Đường nét đứt Safe Zone chỉ hiển thị khi xem trước — tự động
+                  ẩn khi xuất PNG.
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Stage Metadata Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-outline-variant bg-surface-container px-3.5 py-2.5 text-xs text-on-surface-variant">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="tabular-metric font-semibold text-on-surface">
+                {preset.width} × {preset.height}
+              </span>
+              <span>·</span>
+              <span>{preset.safeZoneNote}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="tabular-metric rounded border border-outline-variant bg-surface-low px-2 py-0.5 text-[11px] text-on-surface-variant">
+                {loading
+                  ? "Đang đồng bộ..."
+                  : `${goals.length} mục tiêu · ${savings.length} tháng Rank`}
+              </span>
+              <span className="tabular-metric rounded border border-outline-variant bg-surface-high px-2 py-0.5 text-[11px] font-semibold text-on-surface">
+                PNG · sRGB
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Right Inspector Panel */}
+        <aside className="flex flex-col justify-between gap-5 rounded-md border border-outline-variant bg-surface-container p-5">
+          <div className="space-y-5">
+            {/* Section 1: Năm & Câu Quote */}
+            <section className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-outline">
+                  Năm &amp; Câu Quote
+                </h2>
+                <span className="tabular-metric text-[11px] text-outline">
+                  {source === "firestore" ? "Firestore Live" : "Local Preview"}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                <label
+                  htmlFor="wallpaper-year"
+                  className="text-sm font-medium text-on-surface"
+                >
+                  Năm hiển thị
+                </label>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label="Giảm năm"
+                    onClick={() =>
+                      setCustomYear(Math.max(2020, displayYear - 1))
+                    }
+                    className="h-8 w-8 rounded border border-outline-variant bg-surface-low text-sm font-semibold text-on-surface hover:bg-surface-high cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <input
+                    id="wallpaper-year"
+                    type="number"
+                    min={2020}
+                    max={2099}
+                    value={displayYear}
+                    onChange={(e) => {
+                      const parsed = Number.parseInt(e.target.value, 10);
+                      if (!Number.isNaN(parsed)) {
+                        setCustomYear(Math.min(2099, Math.max(2020, parsed)));
+                      }
+                    }}
+                    className="tabular-metric h-8 w-20 rounded border border-outline-variant bg-surface-low px-2 text-center text-sm font-semibold text-on-surface focus:border-outline focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Tăng năm"
+                    onClick={() =>
+                      setCustomYear(Math.min(2099, displayYear + 1))
+                    }
+                    className="h-8 w-8 rounded border border-outline-variant bg-surface-low text-sm font-semibold text-on-surface hover:bg-surface-high cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <ToggleRow
+                id="toggle-show-quote"
+                label="Hiển thị câu Quote"
+                checked={showQuote}
+                onChange={setShowQuote}
+              />
+
+              <div className="space-y-2">
+                <textarea
+                  aria-label="Câu Quote truyền cảm hứng"
+                  rows={2}
+                  disabled={!showQuote}
+                  value={quote}
+                  onChange={(e) => setQuote(e.target.value)}
+                  placeholder="Nhập câu nhắc nhở truyền cảm hứng..."
+                  className="font-editorial w-full resize-none rounded border border-outline-variant bg-surface-low px-3 py-2 text-sm italic text-on-surface placeholder:text-outline focus:border-outline focus:outline-none disabled:opacity-50"
+                />
+
+                <div className="flex flex-wrap gap-1.5">
+                  {QUOTE_PRESETS.map((chip) => {
+                    const isSelected = quote.trim() === chip.text;
+                    return (
+                      <button
+                        key={chip.id}
+                        type="button"
+                        disabled={!showQuote}
+                        onClick={() => setQuote(chip.text)}
+                        className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer disabled:opacity-40 ${
+                          isSelected
+                            ? "border-primary bg-surface-high text-on-surface"
+                            : "border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline hover:text-on-surface"
+                        }`}
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
+            {/* Section 2: Ảnh nền & Độ mờ (Photo Overlay only) */}
+            {theme === "photo_overlay" && (
+              <section className="space-y-3 border-t border-outline-variant pt-5">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-outline">
+                  Ảnh nền &amp; Độ mờ
+                </h2>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoSelect}
+                  className="sr-only"
+                  id="wallpaper-photo-input"
+                />
+
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="wallpaper-photo-input"
+                    className="flex flex-1 items-center justify-center gap-2 rounded border border-dashed border-outline-variant bg-surface-low px-3 py-2.5 text-xs font-semibold text-on-surface transition-colors duration-150 hover:border-outline hover:bg-surface-high cursor-pointer"
+                  >
+                    <ImagePlus className="h-4 w-4 shrink-0" />
+                    <span className="truncate">
+                      {photo ? photo.name : "Chọn ảnh nền từ máy..."}
+                    </span>
+                  </label>
+                  {photo && (
+                    <button
+                      type="button"
+                      onClick={handleClearPhoto}
+                      title="Xóa ảnh nền"
+                      aria-label="Xóa ảnh nền"
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface-low text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+
+                {photoError && (
+                  <p className="rounded border border-error/40 bg-error-container px-2.5 py-1.5 text-xs text-on-error-container">
+                    {photoError}
+                  </p>
+                )}
+
+                <p className="text-[11px] text-on-surface-variant">
+                  Xử lý 100% trên trình duyệt — ảnh cá nhân không bao giờ tải
+                  lên máy chủ.
+                </p>
+
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <label
+                      htmlFor="slider-blur"
+                      className="font-medium text-on-surface"
+                    >
+                      Độ mờ nền (Blur)
+                    </label>
+                    <span className="tabular-metric font-semibold text-on-surface">
+                      {photoBlurPx}px
+                    </span>
+                  </div>
+                  <input
+                    id="slider-blur"
+                    type="range"
+                    min={0}
+                    max={16}
+                    step={1}
+                    value={photoBlurPx}
+                    onChange={(e) => setPhotoBlurPx(Number(e.target.value))}
+                    className="w-full accent-primary cursor-pointer"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <label
+                      htmlFor="slider-scrim"
+                      className="font-medium text-on-surface"
+                    >
+                      Độ tối lớp phủ (Scrim)
+                    </label>
+                    <span className="tabular-metric font-semibold text-on-surface">
+                      {photoScrimPct}%
+                    </span>
+                  </div>
+                  <input
+                    id="slider-scrim"
+                    type="range"
+                    min={0}
+                    max={85}
+                    step={1}
+                    value={photoScrimPct}
+                    onChange={(e) => setPhotoScrimPct(Number(e.target.value))}
+                    className="w-full accent-primary cursor-pointer"
+                  />
+                </div>
+              </section>
+            )}
+
+            {/* Section 3: Hiển thị & Vùng an toàn */}
+            <section className="space-y-1 border-t border-outline-variant pt-5">
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-outline">
+                Hiển thị &amp; Vùng an toàn
+              </h2>
+
+              <ToggleRow
+                id="toggle-safe-zone"
+                label="Khung an toàn (Safe Zone)"
+                description="Hiện lưới tránh icon, taskbar, đồng hồ & bản lề Fold"
+                checked={showSafeZone}
+                onChange={setShowSafeZone}
+              />
+
+              <ToggleRow
+                id="toggle-year-progress"
+                label="Thanh tiến độ năm"
+                description="So sánh % thời gian đã qua & % mục tiêu hoàn thành"
+                checked={showYearProgress}
+                onChange={setShowYearProgress}
+              />
+
+              <ToggleRow
+                id="toggle-rank-badges"
+                label="Huy hiệu xếp hạng tháng"
+                description="Hiển thị hạng Tiết kiệm (Đồng → Kim cương) trên thẻ tháng"
+                checked={showRankBadges}
+                onChange={setShowRankBadges}
+              />
+
+              {preset.deviceGroup === "mobile" && (
+                <div className="pt-3">
+                  <p className="mb-1.5 text-xs font-medium text-on-surface">
+                    Bố cục Mobile
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5 rounded border border-outline-variant bg-surface-low p-1">
+                    <button
+                      type="button"
+                      onClick={() => setMobileLayoutMode("grid_2x6")}
+                      className={`rounded-sm px-2 py-1.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                        mobileLayoutMode === "grid_2x6"
+                          ? "bg-surface-highest text-on-surface"
+                          : "text-on-surface-variant hover:text-on-surface"
+                      }`}
+                    >
+                      2×6 cả năm
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMobileLayoutMode("quarter_focus")}
+                      className={`rounded-sm px-2 py-1.5 text-xs font-semibold transition-colors duration-150 cursor-pointer ${
+                        mobileLayoutMode === "quarter_focus"
+                          ? "bg-surface-highest text-on-surface"
+                          : "text-on-surface-variant hover:text-on-surface"
+                      }`}
+                    >
+                      Phóng lớn Quý hiện tại
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Inspector Footer Actions */}
+          <div className="flex items-center gap-2.5 border-t border-outline-variant pt-4">
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-low px-3.5 py-2 text-xs font-semibold text-on-surface-variant transition-colors duration-150 hover:bg-surface-high hover:text-on-surface cursor-pointer"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Đặt lại
+            </button>
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exporting}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 disabled:opacity-60 cursor-pointer"
+            >
+              <Download className="h-4 w-4" />
+              {exporting ? "Đang xuất..." : "Xuất PNG"}
+            </button>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
