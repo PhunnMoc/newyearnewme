@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Chronicle</string>
+    <string name="widget_year_progress_label">Chronicle · Tiến độ Năm (4×2)</string>
+    <string name="widget_year_progress_desc">Lưới 12 tháng, % năm vs % mục tiêu và deadline gần nhất</string>
+    <string name="widget_study_label">Chronicle · Học tập Tuần (4×2)</string>
+    <string name="widget_study_desc">Lịch Research hôm nay và nhắc ôn tập nhẹ</string>
+    <string name="widget_health_label">Chronicle · Sức khỏe &amp; Streak (4×2)</string>
+    <string name="widget_health_desc">Tập Gym, Ăn ngoài, Streak và mục tiêu Cân nặng</string>
+    <string name="widget_saving_label">Chronicle · Hạng Tiết kiệm (2×2)</string>
+    <string name="widget_saving_desc">Huy hiệu Rank tháng gần nhất và tổng tích lũy năm</string>
+</resources>
