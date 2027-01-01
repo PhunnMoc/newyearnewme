@@ -37,17 +37,8 @@ const CATEGORY_LEGEND = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const {
-    user,
-    loading,
-    configured,
-    error,
-    clearError,
-    signInWithGoogle,
-    signInWithEmail,
-    signUpWithEmail,
-    signOut,
-  } = useAuth();
+  const { user, loading, configured, error, signInWithGoogle, signOut } =
+    useAuth();
   const { year, setYear, availableYears } = useYear();
   const { theme, toggleTheme } = useTheme();
 
@@ -64,10 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <GoogleLoginView
         year={year}
         error={error}
-        onClearError={clearError}
         onSignIn={signInWithGoogle}
-        onSignInWithEmail={signInWithEmail}
-        onSignUpWithEmail={signUpWithEmail}
       />
     );
   }

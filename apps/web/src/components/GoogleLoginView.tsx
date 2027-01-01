@@ -1,12 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import {
   AlertCircle,
   CalendarDays,
   CloudSync,
-  Lock,
-  Mail,
   Moon,
   ShieldCheck,
   Smartphone,
@@ -17,41 +15,21 @@ import { useTheme } from "@/contexts/ThemeContext";
 interface GoogleLoginViewProps {
   year: number;
   error: string | null;
-  onClearError?: () => void;
   onSignIn: () => Promise<void> | void;
-  onSignInWithEmail: (email: string, password: string) => Promise<void>;
-  onSignUpWithEmail: (email: string, password: string) => Promise<void>;
 }
 
 export function GoogleLoginView({
   year,
   error,
-  onClearError,
   onSignIn,
-  onSignInWithEmail,
-  onSignUpWithEmail,
 }: GoogleLoginViewProps) {
   const { theme, toggleTheme } = useTheme();
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const handleModeSwitch = (nextMode: "signin" | "signup") => {
-    setMode(nextMode);
-    onClearError?.();
-  };
-
-  const handleEmailSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password) return;
+  const handleSignIn = async () => {
     setSubmitting(true);
     try {
-      if (mode === "signin") {
-        await onSignInWithEmail(email, password);
-      } else {
-        await onSignUpWithEmail(email, password);
-      }
+      await onSignIn();
     } finally {
       setSubmitting(false);
     }
@@ -91,8 +69,8 @@ export function GoogleLoginView({
       {/* Centered Auth Card */}
       <main className="flex flex-1 items-center justify-center py-8">
         <section
-          aria-label="Đăng nhập Chronicle"
-          className="flex w-full max-w-md flex-col gap-5 rounded-lg border border-outline-variant bg-surface-low p-8"
+          aria-label="Đăng nhập bằng Google"
+          className="flex w-full max-w-md flex-col gap-6 rounded-lg border border-outline-variant bg-surface-low p-8"
         >
           <div className="flex flex-col gap-2.5 text-center">
             <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-[var(--pastel-blue-bg)] px-3 py-1 text-[var(--pastel-blue-fg)]">
@@ -103,47 +81,13 @@ export function GoogleLoginView({
             </div>
 
             <h1 className="font-editorial text-balance text-3xl font-semibold tracking-tight text-on-surface">
-              {mode === "signin" ? "Đăng nhập Chronicle" : "Tạo tài khoản Chronicle"}
+              Đăng nhập Chronicle
             </h1>
 
             <p className="text-pretty text-sm leading-relaxed text-on-surface-variant">
-              Đồng bộ kế hoạch 12 tháng, bảng Kanban học tập và quỹ tiết kiệm
-              giữa Web và Android qua Firebase.
+              Sử dụng tài khoản Google để đồng bộ kế hoạch 12 tháng, bảng Kanban
+              học tập và quỹ tiết kiệm giữa Web và Android.
             </p>
-          </div>
-
-          {/* Mode Tabs: Sign In / Sign Up */}
-          <div
-            role="tablist"
-            aria-label="Phương thức tài khoản"
-            className="grid grid-cols-2 rounded border border-outline-variant bg-surface-lowest p-1"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "signin"}
-              onClick={() => handleModeSwitch("signin")}
-              className={`rounded py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                mode === "signin"
-                  ? "bg-surface-high text-on-surface"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              Đăng nhập
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "signup"}
-              onClick={() => handleModeSwitch("signup")}
-              className={`rounded py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                mode === "signup"
-                  ? "bg-surface-high text-on-surface"
-                  : "text-on-surface-variant hover:text-on-surface"
-              }`}
-            >
-              Đăng ký mới
-            </button>
           </div>
 
           {error && (
@@ -156,76 +100,13 @@ export function GoogleLoginView({
             </div>
           )}
 
-          {/* Email / Password Form */}
-          <form onSubmit={handleEmailSubmit} className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-on-surface-variant">
-              <span>Email</span>
-              <div className="relative flex items-center">
-                <Mail
-                  className="pointer-events-none absolute left-3 h-4 w-4 text-on-surface-variant"
-                  aria-hidden="true"
-                />
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className="w-full rounded border border-outline-variant bg-surface-lowest py-2.5 pl-9 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none"
-                />
-              </div>
-            </label>
-
-            <label className="flex flex-col gap-1.5 text-xs font-medium text-on-surface-variant">
-              <span>Mật khẩu</span>
-              <div className="relative flex items-center">
-                <Lock
-                  className="pointer-events-none absolute left-3 h-4 w-4 text-on-surface-variant"
-                  aria-hidden="true"
-                />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete={
-                    mode === "signin" ? "current-password" : "new-password"
-                  }
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Tối thiểu 6 ký tự"
-                  className="w-full rounded border border-outline-variant bg-surface-lowest py-2.5 pl-9 pr-3 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none"
-                />
-              </div>
-            </label>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="mt-1 flex min-h-11 w-full items-center justify-center rounded bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-opacity hover:opacity-90 disabled:opacity-60 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              {submitting
-                ? "Đang xử lý..."
-                : mode === "signin"
-                  ? "Đăng nhập bằng Email"
-                  : "Tạo tài khoản bằng Email"}
-            </button>
-          </form>
-
-          {/* Divider */}
-          <div className="flex items-center gap-3 text-[11px] uppercase tracking-wider text-on-surface-variant">
-            <span className="h-px flex-1 bg-outline-variant" />
-            <span>hoặc</span>
-            <span className="h-px flex-1 bg-outline-variant" />
-          </div>
-
-          {/* Google Sign-In CTA */}
+          {/* Google Sign-In Primary CTA */}
           <div className="flex flex-col gap-2">
             <button
               type="button"
               disabled={submitting}
-              onClick={onSignIn}
-              className="flex min-h-11 w-full items-center justify-center gap-2.5 rounded border border-outline-variant bg-surface-lowest px-4 py-2.5 text-sm font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-container disabled:opacity-60 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              onClick={handleSignIn}
+              className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded border border-outline-variant bg-surface-lowest px-4 py-2.5 text-sm font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-container disabled:opacity-60 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <svg
                 width="18"
@@ -251,7 +132,9 @@ export function GoogleLoginView({
                   d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"
                 />
               </svg>
-              <span>Tiếp tục với Google</span>
+              <span>
+                {submitting ? "Đang kết nối Google..." : "Tiếp tục với Google"}
+              </span>
             </button>
           </div>
 
