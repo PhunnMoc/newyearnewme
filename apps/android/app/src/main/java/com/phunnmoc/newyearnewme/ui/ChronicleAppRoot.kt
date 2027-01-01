@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -26,14 +27,18 @@ fun ChronicleAppRoot(
 ) {
     val navController = rememberNavController()
     val state by repository.state.collectAsState()
+    val authState by repository.authState.collectAsState()
     val scope = rememberCoroutineScope()
+    val activityContext = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        repository.initialize()
+    LaunchedEffect(authState.uid, authState.isSignedIn) {
+        if (authState.isSignedIn) {
+            repository.initialize()
+        }
     }
 
-    LaunchedEffect(initialRoute) {
-        if (initialRoute != "today") {
+    LaunchedEffect(initialRoute, authState.isSignedIn) {
+        if (authState.isSignedIn && initialRoute != "today") {
             navController.navigate(initialRoute) {
                 popUpTo("today") { saveState = true }
                 launchSingleTop = true
@@ -43,6 +48,20 @@ fun ChronicleAppRoot(
     }
 
     ChronicleTheme(isDark = state.isDarkTheme) {
+        if (authState.isConfigured && !authState.isSignedIn) {
+            LoginScreen(
+                planYear = state.planYear,
+                isDarkTheme = state.isDarkTheme,
+                isSigningIn = authState.isSigningIn,
+                error = authState.error,
+                onToggleTheme = { scope.launch { repository.toggleDarkTheme() } },
+                onSignInWithGoogle = {
+                    scope.launch { repository.signInWithGoogle(activityContext) }
+                },
+            )
+            return@ChronicleTheme
+        }
+
         val palette = LocalChroniclePalette.current
         val currentBackStack by navController.currentBackStackEntryAsState()
         val currentRoute = currentBackStack?.destination?.route ?: "today"
@@ -121,14 +140,17 @@ fun ChronicleAppRoot(
                     composable("settings") {
                         SettingsScreen(
                             state = state,
-                            userName = repository.currentUserName,
-                            userEmail = repository.currentUserEmail,
-                            isFirebaseConfigured = repository.isFirebaseConfigured,
+                            userName = authState.userName,
+                            userEmail = authState.userEmail,
+                            isFirebaseConfigured = authState.isConfigured,
                             onToggleTheme = { scope.launch { repository.toggleDarkTheme() } },
                             onSetDarkTheme = { dark -> scope.launch { repository.setDarkTheme(dark) } },
                             onSavePlanYear = { year -> scope.launch { repository.setPlanYear(year) } },
                             onToggleReminder = { key -> scope.launch { repository.toggleReminder(key) } },
                             onSyncNow = { scope.launch { repository.refreshFromRemote() } },
+                            onSwitchAccount = {
+                                scope.launch { repository.switchGoogleAccount(activityContext) }
+                            },
                             onSignOut = { scope.launch { repository.signOut() } },
                         )
                     }

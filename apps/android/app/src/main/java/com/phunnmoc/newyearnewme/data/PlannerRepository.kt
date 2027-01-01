@@ -57,6 +57,16 @@ data class PlannerState(
     val enableQuickVariableWidget: Boolean = true,
 )
 
+data class AuthUiState(
+    val isConfigured: Boolean = false,
+    val isSignedIn: Boolean = true,
+    val uid: String? = null,
+    val userName: String = "Minh Nguyễn",
+    val userEmail: String = "minh.nguyen@gmail.com",
+    val isSigningIn: Boolean = false,
+    val error: String? = null,
+)
+
 /**
  * Dual-mode repository:
  * - Syncs with Cloud Firestore under `users/{uid}/...` when Firebase is configured & signed in.
@@ -77,6 +87,39 @@ class PlannerRepository(
     private val _state = MutableStateFlow(seedPreviewState())
     val state: StateFlow<PlannerState> = _state.asStateFlow()
 
+    private val _authState = MutableStateFlow(buildAuthUiState())
+    val authState: StateFlow<AuthUiState> = _authState.asStateFlow()
+
+    init {
+        firebase.auth?.addAuthStateListener {
+            _authState.value = buildAuthUiState(
+                isSigningIn = false,
+                error = _authState.value.error,
+            )
+        }
+    }
+
+    private fun buildAuthUiState(
+        isSigningIn: Boolean = false,
+        error: String? = null,
+    ): AuthUiState {
+        val currentUser = firebase.auth?.currentUser
+        val configured = firebase.isConfigured
+        val signedIn = !configured || currentUser != null
+        return AuthUiState(
+            isConfigured = configured,
+            isSignedIn = signedIn,
+            uid = currentUser?.uid,
+            userName = currentUser?.displayName?.takeIf { it.isNotBlank() }
+                ?: currentUser?.email?.substringBefore("@")
+                ?: "Minh Nguyễn",
+            userEmail = currentUser?.email?.takeIf { it.isNotBlank() }
+                ?: "minh.nguyen@gmail.com",
+            isSigningIn = isSigningIn,
+            error = error,
+        )
+    }
+
     val isFirebaseConfigured: Boolean
         get() = firebase.isConfigured
 
@@ -84,15 +127,41 @@ class PlannerRepository(
         get() = !firebase.isConfigured || firebase.currentUid != null
 
     val currentUserName: String
-        get() = firebase.auth?.currentUser?.displayName?.takeIf { it.isNotBlank() } ?: "Minh Nguyễn"
+        get() = _authState.value.userName
 
     val currentUserEmail: String
-        get() = firebase.auth?.currentUser?.email?.takeIf { it.isNotBlank() } ?: "minh.nguyen@gmail.com"
+        get() = _authState.value.userEmail
+
+    suspend fun signInWithGoogle(activityContext: Context) {
+        val auth = firebase.auth
+        if (auth == null) {
+            _authState.value = _authState.value.copy(
+                error = "Chưa cấu hình google-services.json cho Firebase.",
+            )
+            return
+        }
+        _authState.value = _authState.value.copy(isSigningIn = true, error = null)
+        val result = GoogleAuthHelper.signIn(activityContext, auth)
+        if (result.isSuccess) {
+            _authState.value = buildAuthUiState(isSigningIn = false, error = null)
+            runCatching { refreshFromRemote() }
+        } else {
+            _authState.value = buildAuthUiState(
+                isSigningIn = false,
+                error = result.exceptionOrNull()?.message ?: "Đăng nhập Google thất bại.",
+            )
+        }
+    }
+
+    suspend fun switchGoogleAccount(activityContext: Context) {
+        GoogleAuthHelper.clearCredentialState(context)
+        signInWithGoogle(activityContext)
+    }
 
     suspend fun initialize() {
         if (firebase.isConfigured && firebase.currentUid != null) {
-            refreshFromRemote()
-        } else {
+            runCatching { refreshFromRemote() }
+        } else if (!firebase.isConfigured) {
             val savedRaw = snapshotStore.readRawLocalState()
             val loaded = if (savedRaw != null) {
                 runCatching { json.decodeFromString<PlannerState>(savedRaw) }
@@ -120,7 +189,7 @@ class PlannerRepository(
         }
 
         val today = LocalDate.now()
-        val year = today.year
+        val year = _state.value.planYear
         val weekInfo = IsoWeek.fromDate(today)
         val userRef = db.collection("users").document(uid)
 
@@ -158,6 +227,22 @@ class PlannerRepository(
                 order = (doc.getLong("order") ?: 0L).toInt(),
             )
         }
+
+        val inboxSnap = userRef.collection("studyInbox").get().await()
+        val studyInbox = inboxSnap.documents.mapNotNull { doc ->
+            val content = doc.getString("content") ?: return@mapNotNull null
+            StudyInboxItem(
+                id = doc.id,
+                content = content,
+                source = doc.getString("source") ?: "web",
+                status = when (doc.getString("status")) {
+                    "converted" -> InboxStatus.CONVERTED
+                    "dismissed" -> InboxStatus.DISMISSED
+                    else -> InboxStatus.PENDING
+                },
+                createdAtEpochMs = doc.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+            )
+        }.sortedByDescending { it.createdAtEpochMs }
 
         val sessionsSnap = userRef.collection("studySessions")
             .whereEqualTo("weekKey", weekInfo.weekKey)
@@ -212,6 +297,7 @@ class PlannerRepository(
         val updated = _state.value.copy(
             goals = goals,
             studyCards = studyCards,
+            studyInbox = studyInbox,
             studySessions = sessions,
             weeklyHealth = weeklyHealth,
             monthlySavings = savings,
@@ -480,6 +566,9 @@ class PlannerRepository(
             val updated = cur.copy(livingCostMillions = safeMillions)
             recalculateCurrentMonthSaving(updated, year, month, monthKey)
         }
+        _state.value.monthlySavings.firstOrNull { it.monthKey == monthKey }?.let {
+            persistMonthlySaving(it)
+        }
     }
 
     suspend fun addVariableSavingEntry(note: String, deltaMillions: Double) {
@@ -502,6 +591,30 @@ class PlannerRepository(
             val updated = cur.copy(variableEntries = listOf(entry) + cur.variableEntries)
             recalculateCurrentMonthSaving(updated, year, month, monthKey)
         }
+        _state.value.monthlySavings.firstOrNull { it.monthKey == monthKey }?.let {
+            persistMonthlySaving(it)
+        }
+    }
+
+    private fun persistMonthlySaving(log: MonthlySavingLog) {
+        val db = firebase.firestore ?: return
+        val uid = firebase.currentUid ?: return
+        db.collection("users").document(uid)
+            .collection("monthlySavings").document(log.monthKey)
+            .set(
+                mapOf(
+                    "monthKey" to log.monthKey,
+                    "year" to log.year,
+                    "month" to log.month,
+                    "income" to log.income,
+                    "fixedExpensesTotal" to log.fixedExpensesTotal,
+                    "otherExpenses" to log.otherExpenses,
+                    "savedAmount" to log.savedAmount,
+                    "standardThresholdSnapshot" to log.standardThresholdSnapshot,
+                    "rankSnapshot" to log.rankSnapshot.name.lowercase(),
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                ),
+            )
     }
 
     suspend fun toggleReminder(key: String) {
@@ -517,6 +630,8 @@ class PlannerRepository(
 
     suspend fun signOut() {
         runCatching { firebase.auth?.signOut() }
+        GoogleAuthHelper.clearCredentialState(context)
+        _authState.value = buildAuthUiState(isSigningIn = false, error = null)
         syncWidgetSnapshot(_state.value, pushGlanceUpdate = true)
     }
 
