@@ -3,6 +3,7 @@ package com.phunnmoc.newyearnewme.data
 import android.content.Context
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.ListenerRegistration
 import com.phunnmoc.newyearnewme.domain.FixedExpenseItem
 import com.phunnmoc.newyearnewme.domain.GoalCategory
 import com.phunnmoc.newyearnewme.domain.GoalProgressCalculator
@@ -24,9 +25,13 @@ import com.phunnmoc.newyearnewme.domain.VariableSavingEntry
 import com.phunnmoc.newyearnewme.domain.WeeklyHealthLog
 import com.phunnmoc.newyearnewme.domain.YearlyGoal
 import com.phunnmoc.newyearnewme.widget.refreshAllChronicleWidgets
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -47,7 +52,7 @@ data class PlannerState(
     val weeklyHealth: List<WeeklyHealthLog> = emptyList(),
     val monthlySavings: List<MonthlySavingLog> = emptyList(),
     val isDarkTheme: Boolean = true,
-    val planYear: Int = 2026,
+    val planYear: Int = LocalDate.now().year,
     val monthlyIncomeMillions: Double = 32.0,
     val livingCostMillions: Double = 10.0,
     val variableEntries: List<VariableSavingEntry> = emptyList(),
@@ -90,12 +95,20 @@ class PlannerRepository(
     private val _authState = MutableStateFlow(buildAuthUiState())
     val authState: StateFlow<AuthUiState> = _authState.asStateFlow()
 
+    private val repoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val activeListeners = mutableListOf<ListenerRegistration>()
+    private var listeningUid: String? = null
+    private var listeningYear: Int? = null
+
     init {
         firebase.auth?.addAuthStateListener {
             _authState.value = buildAuthUiState(
                 isSigningIn = false,
                 error = _authState.value.error,
             )
+            if (firebase.currentUid == null) {
+                stopRealtimeSync()
+            }
         }
     }
 
@@ -144,6 +157,7 @@ class PlannerRepository(
         val result = GoogleAuthHelper.signIn(activityContext, auth)
         if (result.isSuccess) {
             _authState.value = buildAuthUiState(isSigningIn = false, error = null)
+            startRealtimeSync()
             runCatching { refreshFromRemote() }
         } else {
             _authState.value = buildAuthUiState(
@@ -160,6 +174,7 @@ class PlannerRepository(
 
     suspend fun initialize() {
         if (firebase.isConfigured && firebase.currentUid != null) {
+            startRealtimeSync()
             runCatching { refreshFromRemote() }
         } else if (!firebase.isConfigured) {
             val savedRaw = snapshotStore.readRawLocalState()
@@ -172,6 +187,159 @@ class PlannerRepository(
             _state.value = loaded
             syncWidgetSnapshot(loaded, pushGlanceUpdate = true)
         }
+    }
+
+    fun startRealtimeSync() {
+        val db = firebase.firestore ?: return
+        val uid = firebase.currentUid ?: return
+        val year = _state.value.planYear
+        if (listeningUid == uid && listeningYear == year && activeListeners.isNotEmpty()) {
+            return
+        }
+        stopRealtimeSync()
+        listeningUid = uid
+        listeningYear = year
+
+        val today = LocalDate.now()
+        val weekInfo = IsoWeek.fromDate(today)
+        val userRef = db.collection("users").document(uid)
+
+        fun applyRemotePatch(patch: (PlannerState) -> PlannerState) {
+            val updated = patch(_state.value)
+            _state.value = updated
+            repoScope.launch {
+                runCatching { syncWidgetSnapshot(updated, pushGlanceUpdate = true) }
+            }
+        }
+
+        activeListeners += userRef.collection("goals")
+            .whereEqualTo("year", year)
+            .addSnapshotListener { snap, _ ->
+                if (snap == null) return@addSnapshotListener
+                val goals = snap.documents.mapNotNull { doc ->
+                    val title = doc.getString("title") ?: return@mapNotNull null
+                    YearlyGoal(
+                        id = doc.id,
+                        year = (doc.getLong("year") ?: year.toLong()).toInt(),
+                        month = (doc.getLong("month") ?: 1L).toInt(),
+                        title = title,
+                        category = parseGoalCategory(doc.getString("category")),
+                        status = parseGoalStatus(doc.getString("status")),
+                        rolledFromMonth = doc.getLong("rolledFromMonth")?.toInt(),
+                        linkedStudyCardId = doc.getString("linkedStudyCardId"),
+                        order = (doc.getLong("order") ?: 0L).toInt(),
+                    )
+                }.sortedWith(compareBy<YearlyGoal> { it.month }.thenBy { it.order })
+                applyRemotePatch { it.copy(goals = goals) }
+            }
+
+        activeListeners += userRef.collection("studyCards")
+            .addSnapshotListener { snap, _ ->
+                if (snap == null) return@addSnapshotListener
+                val cards = snap.documents.mapNotNull { doc ->
+                    val title = doc.getString("title") ?: return@mapNotNull null
+                    StudyCard(
+                        id = doc.id,
+                        folderId = doc.getString("folderId") ?: "",
+                        title = title,
+                        column = parseKanbanColumn(doc.getString("column")),
+                        estimatedMinutes = (doc.getLong("estimatedMinutes") ?: 60L).toInt(),
+                        outputType = parseOutputType(doc.getString("outputType")),
+                        outputNote = doc.getString("outputNote") ?: "",
+                        masteredAtEpochMs = doc.getTimestamp("masteredAt")?.toDate()?.time,
+                        nextReviewAtEpochMs = doc.getTimestamp("nextReviewAt")?.toDate()?.time,
+                        reviewIntervalDays = doc.getLong("reviewIntervalDays")?.toInt(),
+                        pinnedGoalId = doc.getString("pinnedGoalId"),
+                        order = (doc.getLong("order") ?: 0L).toInt(),
+                    )
+                }
+                applyRemotePatch { it.copy(studyCards = cards) }
+            }
+
+        activeListeners += userRef.collection("studyInbox")
+            .addSnapshotListener { snap, _ ->
+                if (snap == null) return@addSnapshotListener
+                val inbox = snap.documents.mapNotNull { doc ->
+                    val content = doc.getString("content") ?: return@mapNotNull null
+                    StudyInboxItem(
+                        id = doc.id,
+                        content = content,
+                        source = doc.getString("source") ?: "web",
+                        status = when (doc.getString("status")) {
+                            "converted" -> InboxStatus.CONVERTED
+                            "dismissed" -> InboxStatus.DISMISSED
+                            else -> InboxStatus.PENDING
+                        },
+                        createdAtEpochMs = doc.getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis(),
+                    )
+                }.sortedByDescending { it.createdAtEpochMs }
+                applyRemotePatch { it.copy(studyInbox = inbox) }
+            }
+
+        activeListeners += userRef.collection("studySessions")
+            .whereEqualTo("weekKey", weekInfo.weekKey)
+            .addSnapshotListener { snap, _ ->
+                if (snap == null) return@addSnapshotListener
+                val sessions = snap.documents.mapNotNull { doc ->
+                    val title = doc.getString("cardTitleSnapshot") ?: return@mapNotNull null
+                    StudySession(
+                        id = doc.id,
+                        cardId = doc.getString("cardId") ?: "",
+                        cardTitleSnapshot = title,
+                        folderColorSnapshot = doc.getString("folderColorSnapshot") ?: "blue",
+                        weekKey = doc.getString("weekKey") ?: weekInfo.weekKey,
+                        date = doc.getString("date") ?: today.format(DateTimeFormatter.ISO_LOCAL_DATE),
+                        isCompleted = doc.getBoolean("isCompleted") ?: false,
+                    )
+                }
+                applyRemotePatch { it.copy(studySessions = sessions) }
+            }
+
+        activeListeners += userRef.collection("weeklyHealth")
+            .addSnapshotListener { snap, _ ->
+                if (snap == null) return@addSnapshotListener
+                val weeklyHealth = snap.documents.map { doc ->
+                    WeeklyHealthLog(
+                        weekKey = doc.getString("weekKey") ?: doc.id,
+                        year = (doc.getLong("year") ?: year.toLong()).toInt(),
+                        isoWeek = (doc.getLong("isoWeek") ?: weekInfo.isoWeek.toLong()).toInt(),
+                        gymCount = (doc.getLong("gymCount") ?: 0L).toInt(),
+                        eatingOutCount = (doc.getLong("eatingOutCount") ?: 0L).toInt(),
+                        weightKg = doc.getDouble("weightKg"),
+                        isFrozen = doc.getBoolean("isFrozen") ?: false,
+                        hasCheckedIn = doc.getBoolean("hasCheckedIn") ?: false,
+                    )
+                }
+                applyRemotePatch { it.copy(weeklyHealth = weeklyHealth) }
+            }
+
+        activeListeners += userRef.collection("monthlySavings")
+            .whereEqualTo("year", year)
+            .addSnapshotListener { snap, _ ->
+                if (snap == null) return@addSnapshotListener
+                val savings = snap.documents.map { doc ->
+                    MonthlySavingLog(
+                        monthKey = doc.getString("monthKey") ?: doc.id,
+                        year = (doc.getLong("year") ?: year.toLong()).toInt(),
+                        month = (doc.getLong("month") ?: 1L).toInt(),
+                        income = doc.getLong("income") ?: 0L,
+                        fixedExpensesSnapshot = emptyList(),
+                        fixedExpensesTotal = doc.getLong("fixedExpensesTotal") ?: 0L,
+                        otherExpenses = doc.getLong("otherExpenses") ?: 0L,
+                        savedAmount = doc.getLong("savedAmount") ?: 0L,
+                        standardThresholdSnapshot = doc.getLong("standardThresholdSnapshot") ?: 10_000_000L,
+                        rankSnapshot = parseSavingRank(doc.getString("rankSnapshot")),
+                    )
+                }.sortedBy { it.month }
+                applyRemotePatch { it.copy(monthlySavings = savings) }
+            }
+    }
+
+    fun stopRealtimeSync() {
+        activeListeners.forEach { runCatching { it.remove() } }
+        activeListeners.clear()
+        listeningUid = null
+        listeningYear = null
     }
 
     suspend fun refreshFromRemote(): WidgetSnapshot {
@@ -549,6 +717,9 @@ class PlannerRepository(
     suspend fun setPlanYear(year: Int) {
         val clamped = year.coerceIn(2000, 2100)
         updateState { it.copy(planYear = clamped) }
+        if (firebase.isConfigured && firebase.currentUid != null) {
+            startRealtimeSync()
+        }
     }
 
     suspend fun toggleStudiedToday() {
@@ -607,6 +778,9 @@ class PlannerRepository(
                     "year" to log.year,
                     "month" to log.month,
                     "income" to log.income,
+                    "fixedExpensesSnapshot" to log.fixedExpensesSnapshot.map {
+                        mapOf("id" to it.id, "name" to it.name, "amount" to it.amount)
+                    },
                     "fixedExpensesTotal" to log.fixedExpensesTotal,
                     "otherExpenses" to log.otherExpenses,
                     "savedAmount" to log.savedAmount,
@@ -629,6 +803,7 @@ class PlannerRepository(
     }
 
     suspend fun signOut() {
+        stopRealtimeSync()
         runCatching { firebase.auth?.signOut() }
         GoogleAuthHelper.clearCredentialState(context)
         _authState.value = buildAuthUiState(isSigningIn = false, error = null)
