@@ -1,5 +1,6 @@
 package com.phunnmoc.newyearnewme.ui
 
+import android.app.Activity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -8,16 +9,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.phunnmoc.newyearnewme.data.AppLocaleManager
 import com.phunnmoc.newyearnewme.data.PlannerRepository
 import com.phunnmoc.newyearnewme.ui.theme.ChronicleTheme
 import com.phunnmoc.newyearnewme.ui.theme.LocalChroniclePalette
+import com.phunnmoc.newyearnewme.widget.refreshAllChronicleWidgets
 import kotlinx.coroutines.launch
 
 @Composable
@@ -30,6 +36,7 @@ fun ChronicleAppRoot(
     val authState by repository.authState.collectAsState()
     val scope = rememberCoroutineScope()
     val activityContext = LocalContext.current
+    var currentLanguage by remember { mutableStateOf(AppLocaleManager.getLanguage(activityContext)) }
 
     LaunchedEffect(authState.uid, authState.isSignedIn) {
         if (authState.isSignedIn) {
@@ -143,6 +150,17 @@ fun ChronicleAppRoot(
                             userName = authState.userName,
                             userEmail = authState.userEmail,
                             isFirebaseConfigured = authState.isConfigured,
+                            currentLanguage = currentLanguage,
+                            onSelectLanguage = { selected ->
+                                if (selected != currentLanguage) {
+                                    currentLanguage = selected
+                                    AppLocaleManager.setLanguage(activityContext, selected)
+                                    scope.launch {
+                                        refreshAllChronicleWidgets(activityContext.applicationContext)
+                                        (activityContext as? Activity)?.recreate()
+                                    }
+                                }
+                            },
                             onToggleTheme = { scope.launch { repository.toggleDarkTheme() } },
                             onSetDarkTheme = { dark -> scope.launch { repository.setDarkTheme(dark) } },
                             onSavePlanYear = { year -> scope.launch { repository.setPlanYear(year) } },

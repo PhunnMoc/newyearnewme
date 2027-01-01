@@ -9,7 +9,9 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useClientNow, useYear } from "@/contexts/YearContext";
+import { formatMonthName } from "@/i18n";
 import {
   formatCompactVnd,
   useUserSettings,
@@ -42,6 +44,7 @@ function formatThresholdShort(vnd: number): string {
 
 export function SavingView() {
   const { year } = useYear();
+  const { locale, t } = useLocale();
   const clientNow = useClientNow();
   const currentMonth = clientNow ? clientNow.getMonth() + 1 : null;
   const currentYear = clientNow ? clientNow.getFullYear() : null;
@@ -128,18 +131,16 @@ export function SavingView() {
         )
       : 0;
 
-  // Focus month for "Hạng tháng hiện tại" & "Cấu trúc tháng"
   const focusLog = savingsByMonth[selectedMonth];
   const focusRank = focusLog ? focusLog.rankSnapshot : "none";
   const focusRankMeta = SAVING_RANK_META[focusRank];
-  const focusMonthLabel = String(selectedMonth).padStart(2, "0");
+  const focusMonthName = formatMonthName(locale, selectedMonth, true);
 
   const elapsedMonths =
     currentYear === year && currentMonth
       ? Math.max(currentMonth, savings.length)
       : Math.max(savings.length, 12);
 
-  // Breakdown values for Cấu trúc tháng {MM}
   const breakdownIncomeVnd = focusLog
     ? focusLog.income
     : target.monthlyIncomeMillion * 1_000_000;
@@ -187,11 +188,10 @@ export function SavingView() {
       <header className="flex flex-col justify-between gap-4 border-b border-outline-variant pb-6 md:flex-row md:items-end">
         <div className="flex flex-col gap-1.5">
           <h1 className="font-editorial text-balance text-[28px] font-semibold leading-tight tracking-tight text-on-surface md:text-[40px]">
-            Tiết kiệm &amp; Tích lũy
+            {t("saving.title")}
           </h1>
           <p className="text-pretty text-sm text-on-surface-variant">
-            Theo dõi tổng tích lũy 12 tháng, phân hạng kỷ luật từng tháng và các
-            quỹ mục tiêu trong năm{" "}
+            {t("saving.subtitlePrefix")}
             <span className="tabular-metric font-medium text-on-surface">
               {year}
             </span>
@@ -207,7 +207,7 @@ export function SavingView() {
             className="inline-flex items-center justify-center gap-2 rounded border border-outline-variant bg-surface-low px-4 py-2 text-xs font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-container cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Flag className="h-4 w-4" aria-hidden="true" />
-            <span>Thiết lập Target năm</span>
+            <span>{t("saving.setupTargetBtn")}</span>
           </button>
 
           <button
@@ -216,7 +216,7 @@ export function SavingView() {
             className="inline-flex items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
-            <span>Chốt sổ tháng</span>
+            <span>{t("saving.checkInBtn")}</span>
           </button>
         </div>
       </header>
@@ -234,7 +234,7 @@ export function SavingView() {
       {/* Collapsible New Year Target & Fixed Living Cost Setup Form */}
       {showTargetForm && (
         <section
-          aria-label="Thiết lập Target năm mới"
+          aria-label={t("saving.targetFormAria")}
           className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -244,11 +244,13 @@ export function SavingView() {
                 aria-hidden="true"
               />
               <h2 className="text-sm font-semibold text-on-surface">
-                Target năm mới {year} &amp; Tiền sống cố định
+                {t("saving.targetFormTitle", { year })}
               </h2>
             </div>
             <span className="tabular-metric rounded bg-[var(--pastel-green-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--pastel-green-fg)]">
-              Đã áp dụng · Chuẩn {monthlyTargetMillion.toFixed(1)}M/tháng
+              {t("saving.targetApplied", {
+                amount: monthlyTargetMillion.toFixed(1),
+              })}
             </span>
           </div>
 
@@ -261,7 +263,7 @@ export function SavingView() {
                 htmlFor="target-year-input"
                 className="text-xs font-medium text-on-surface-variant"
               >
-                Target tích lũy năm (triệu)
+                {t("saving.targetYearLabel")}
               </label>
               <input
                 id="target-year-input"
@@ -284,7 +286,7 @@ export function SavingView() {
                 htmlFor="target-income-input"
                 className="text-xs font-medium text-on-surface-variant"
               >
-                Thu nhập / tháng (triệu)
+                {t("saving.targetIncomeLabel")}
               </label>
               <input
                 id="target-income-input"
@@ -307,7 +309,7 @@ export function SavingView() {
                 htmlFor="target-living-input"
                 className="text-xs font-medium text-on-surface-variant"
               >
-                Tiền sống cố định (triệu)
+                {t("saving.targetLivingLabel")}
               </label>
               <input
                 id="target-living-input"
@@ -329,7 +331,7 @@ export function SavingView() {
               type="submit"
               className="min-h-10 rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 cursor-pointer"
             >
-              Lưu Target năm
+              {t("saving.saveTargetBtn")}
             </button>
           </form>
         </section>
@@ -337,13 +339,13 @@ export function SavingView() {
 
       {/* 3 Key Metric Cards */}
       <section
-        aria-label="Tổng quan tiết kiệm"
+        aria-label={t("saving.overviewAria")}
         className="grid grid-cols-1 gap-4 md:grid-cols-3"
       >
-        {/* Card 1: TỔNG TÍCH LŨY {year} */}
+        {/* Card 1: TOTAL SAVED */}
         <article className="flex flex-col gap-1.5 rounded-lg border border-outline-variant bg-surface-low p-4">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-            TỔNG TÍCH LŨY {year}
+            {t("saving.totalSavedLabel", { year })}
           </span>
           <div className="flex items-baseline gap-1.5">
             <span
@@ -367,10 +369,10 @@ export function SavingView() {
           </div>
         </article>
 
-        {/* Card 2: HẠNG THÁNG HIỆN TẠI */}
+        {/* Card 2: CURRENT MONTH RANK */}
         <article className="flex flex-col gap-1.5 rounded-lg border border-outline-variant bg-surface-low p-4">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-            HẠNG THÁNG HIỆN TẠI
+            {t("saving.currentRankLabel")}
           </span>
           <div className="flex items-center gap-2">
             <Award
@@ -394,42 +396,42 @@ export function SavingView() {
                       : focusRankMeta.hex,
               }}
             >
-              {focusLog ? focusRankMeta.label : "Chưa chốt sổ"}
+              {focusLog ? t(focusRankMeta.labelKey) : t("saving.notCheckedIn")}
             </span>
           </div>
           <span className="tabular-metric text-xs text-on-surface-variant">
-            Tháng {focusMonthLabel} ·{" "}
+            {focusMonthName} ·{" "}
             {focusLog ? formatMillions(focusLog.savedAmount) : "0.0M"} /{" "}
             {monthlyTargetMillion.toFixed(1)}M
           </span>
         </article>
 
-        {/* Card 3: THÁNG ĐẠT CHUẨN */}
+        {/* Card 3: STANDARD MONTHS */}
         <article className="flex flex-col gap-1.5 rounded-lg border border-outline-variant bg-surface-low p-4">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-            THÁNG ĐẠT CHUẨN
+            {t("saving.standardMonthsLabel")}
           </span>
           <div className="flex items-baseline gap-1.5">
             <span className="tabular-metric text-2xl font-semibold text-[var(--pastel-green-fg)]">
               {summary.standardMonthsCount}/{elapsedMonths}
             </span>
             <span className="text-xs text-on-surface-variant">
-              tháng đã qua
+              {t("saving.elapsedMonthsUnit")}
             </span>
           </div>
           <span className="tabular-metric text-xs text-on-surface-variant">
-            Chuỗi {summary.currentStandardStreak} tháng liên tiếp
+            {t("saving.streakMonths", { count: summary.currentStandardStreak })}
           </span>
         </article>
       </section>
 
       {/* Rank Tier Legend Strip */}
       <section
-        aria-label="Thang hạng tích lũy"
+        aria-label={t("saving.rankLegendAria")}
         className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-outline-variant bg-surface-low p-4"
       >
         <span className="text-sm font-semibold text-on-surface">
-          Thang hạng tháng
+          {t("saving.rankLegendTitle")}
         </span>
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-1.5">
@@ -438,7 +440,8 @@ export function SavingView() {
               aria-hidden="true"
             />
             <span className="tabular-metric text-xs text-on-surface-variant">
-              Chưa hạng &lt;{formatThresholdShort(settings.savingRanks.bronze)}
+              {t("saving.rank.noneShort")} &lt;
+              {formatThresholdShort(settings.savingRanks.bronze)}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -447,7 +450,8 @@ export function SavingView() {
               aria-hidden="true"
             />
             <span className="tabular-metric text-xs text-on-surface-variant">
-              Đồng {formatThresholdShort(settings.savingRanks.bronze)}–
+              {t("saving.rank.bronzeShort")}{" "}
+              {formatThresholdShort(settings.savingRanks.bronze)}–
               {formatThresholdShort(settings.savingRanks.silver)}
             </span>
           </div>
@@ -457,7 +461,8 @@ export function SavingView() {
               aria-hidden="true"
             />
             <span className="tabular-metric text-xs text-on-surface-variant">
-              Bạc {formatThresholdShort(settings.savingRanks.silver)}–
+              {t("saving.rank.silverShort")}{" "}
+              {formatThresholdShort(settings.savingRanks.silver)}–
               {formatThresholdShort(settings.savingRanks.gold)}
             </span>
           </div>
@@ -467,7 +472,8 @@ export function SavingView() {
               aria-hidden="true"
             />
             <span className="tabular-metric text-xs font-medium text-on-surface">
-              Vàng {formatThresholdShort(settings.savingRanks.gold)}–
+              {t("saving.rank.goldShort")}{" "}
+              {formatThresholdShort(settings.savingRanks.gold)}–
               {formatThresholdShort(settings.savingRanks.diamond)}
             </span>
           </div>
@@ -477,7 +483,8 @@ export function SavingView() {
               aria-hidden="true"
             />
             <span className="tabular-metric text-xs text-on-surface-variant">
-              Kim Cương ≥{formatThresholdShort(settings.savingRanks.diamond)}
+              {t("saving.rank.diamondShort")} ≥
+              {formatThresholdShort(settings.savingRanks.diamond)}
             </span>
           </div>
         </div>
@@ -485,17 +492,17 @@ export function SavingView() {
 
       {/* Main Split: 12-Month Matrix & Saving Buckets */}
       <section
-        aria-label="Chi tiết 12 tháng và Quỹ mục tiêu"
+        aria-label={t("saving.splitAria")}
         className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3"
       >
         {/* Left (2 cols): 12-Month Matrix */}
         <div className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-4 xl:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-editorial text-lg font-semibold text-on-surface">
-              Ma trận tích lũy 12 tháng
+              {t("saving.matrixTitle")}
             </h2>
             <span className="tabular-metric text-xs text-on-surface-variant">
-              Chạm vào tháng để cập nhật
+              {t("saving.matrixHint")}
             </span>
           </div>
 
@@ -522,11 +529,11 @@ export function SavingView() {
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="tabular-metric flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
-                      Tháng {String(month).padStart(2, "0")}
+                      {formatMonthName(locale, month, true)}
                       {isCurrent && (
                         <span
                           className="inline-block h-1.5 w-1.5 rounded-full bg-primary"
-                          title="Tháng hiện tại"
+                          title={t("common.current")}
                         />
                       )}
                     </span>
@@ -543,11 +550,11 @@ export function SavingView() {
                               : meta.hex,
                           }}
                         />
-                        {meta.shortLabel}
+                        {t(meta.shortLabelKey)}
                       </span>
                     ) : (
                       <span className="tabular-metric text-[10px] text-outline">
-                        Chưa chốt
+                        {t("saving.notClosed")}
                       </span>
                     )}
                   </div>
@@ -566,8 +573,12 @@ export function SavingView() {
                     </p>
                     <p className="tabular-metric mt-0.5 text-[11px] text-on-surface-variant">
                       {log
-                        ? `Thu ${formatCompactVnd(log.income)}`
-                        : `Mục tiêu ${monthlyTargetMillion.toFixed(1)}M`}
+                        ? t("saving.incomePrefix", {
+                            amount: formatCompactVnd(log.income),
+                          })
+                        : t("saving.targetPrefix", {
+                            amount: monthlyTargetMillion.toFixed(1),
+                          })}
                     </p>
                   </div>
                 </button>
@@ -576,17 +587,17 @@ export function SavingView() {
           </div>
         </div>
 
-        {/* Right Column: Quỹ mục tiêu & Cấu trúc tháng */}
+        {/* Right Column: Saving Buckets & Monthly Breakdown */}
         <div className="flex flex-col gap-4 xl:col-span-1">
-          {/* Card 1: Quỹ mục tiêu */}
+          {/* Card 1: Saving Buckets */}
           <div className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-baseline gap-2">
                 <h2 className="font-editorial text-lg font-semibold text-on-surface">
-                  Quỹ mục tiêu
+                  {t("saving.bucketsTitle")}
                 </h2>
                 <span className="tabular-metric text-xs text-on-surface-variant">
-                  {buckets.length} quỹ
+                  {t("saving.bucketsCount", { count: buckets.length })}
                 </span>
               </div>
               <button
@@ -595,14 +606,13 @@ export function SavingView() {
                 className="inline-flex items-center gap-1 rounded border border-outline-variant bg-surface-lowest px-2.5 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Tạo quỹ</span>
+                <span>{t("saving.createBucket")}</span>
               </button>
             </div>
 
             {buckets.length === 0 ? (
               <p className="rounded border border-dashed border-outline-variant bg-surface-lowest px-3 py-5 text-center text-xs text-on-surface-variant">
-                Chưa có quỹ mục tiêu nào. Bấm &ldquo;+ Tạo quỹ&rdquo; để bắt
-                đầu.
+                {t("saving.bucketsEmpty")}
               </p>
             ) : (
               <div className="flex flex-col gap-3">
@@ -637,7 +647,7 @@ export function SavingView() {
                           <button
                             type="button"
                             onClick={() => adjustBucketCurrent(bucket.id, 1)}
-                            title="Nạp thêm 1 triệu"
+                            title={t("saving.addOneMillion")}
                             className="tabular-metric rounded border border-outline-variant bg-surface-container px-1.5 py-0.5 text-[11px] font-medium text-on-surface hover:bg-surface-high cursor-pointer"
                           >
                             +1M
@@ -645,8 +655,10 @@ export function SavingView() {
                           <button
                             type="button"
                             onClick={() => deleteBucket(bucket.id)}
-                            aria-label={`Xóa ${bucket.name}`}
-                            title="Xóa quỹ"
+                            aria-label={t("saving.deleteItemAria", {
+                              name: bucket.name,
+                            })}
+                            title={t("saving.deleteBucket")}
                             className="inline-flex h-6 w-6 items-center justify-center rounded border border-outline-variant text-on-surface-variant hover:border-error/60 hover:text-error cursor-pointer"
                           >
                             <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -667,21 +679,21 @@ export function SavingView() {
             )}
           </div>
 
-          {/* Card 2: Cấu trúc tháng {MM} */}
+          {/* Card 2: Monthly Breakdown */}
           <div className="flex flex-col gap-3 rounded-lg border border-outline-variant bg-surface-low p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-on-surface">
-                Cấu trúc tháng {focusMonthLabel}
+                {t("saving.breakdownTitle", { month: focusMonthName })}
               </h2>
               <span className="tabular-metric text-xs font-medium text-[var(--pastel-green-fg)]">
-                Đồng bộ Android
+                {t("common.androidSync")}
               </span>
             </div>
 
             <ul className="flex flex-col gap-2">
               <li className="flex items-center justify-between rounded border border-outline-variant bg-surface-lowest px-3 py-2">
                 <span className="text-xs text-on-surface-variant">
-                  Thu nhập dự kiến
+                  {t("saving.expectedIncome")}
                 </span>
                 <span className="tabular-metric text-xs font-medium text-on-surface">
                   {formatMillions(breakdownIncomeVnd)}
@@ -690,7 +702,7 @@ export function SavingView() {
 
               <li className="flex items-center justify-between rounded border border-outline-variant bg-surface-lowest px-3 py-2">
                 <span className="text-xs text-on-surface-variant">
-                  Tiền sống cố định
+                  {t("saving.fixedLiving")}
                 </span>
                 <span className="tabular-metric text-xs font-medium text-on-surface">
                   −{formatMillions(breakdownFixedVnd)}
@@ -699,7 +711,7 @@ export function SavingView() {
 
               <li className="flex items-center justify-between rounded border border-outline-variant bg-surface-lowest px-3 py-2">
                 <span className="text-xs text-on-surface-variant">
-                  Biến động (Android)
+                  {t("saving.variableAndroid")}
                 </span>
                 <span className="tabular-metric text-xs font-medium text-[var(--pastel-coral-fg)]">
                   {breakdownVarVnd > 0
@@ -710,7 +722,7 @@ export function SavingView() {
 
               <li className="flex items-center justify-between rounded border border-outline-variant bg-surface-container px-3 py-2.5">
                 <span className="text-sm font-semibold text-on-surface">
-                  Tích lũy ròng
+                  {t("saving.netSaving")}
                 </span>
                 <span
                   className={`tabular-metric text-sm font-semibold ${

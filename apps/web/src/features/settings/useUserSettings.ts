@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { doc, onSnapshot, serverTimestamp, setDoc } from "firebase/firestore";
 import { useAuth } from "@/contexts/AuthContext";
+import { translate, type Locale } from "@/i18n";
 import {
   COLLECTIONS,
   DEMO_SETTINGS,
@@ -123,10 +124,13 @@ function getServerSettingsSnapshot(): UserSettings {
   return DEMO_SETTINGS;
 }
 
-export function validateSavingRanks(ranks: SavingRankThresholds): string | null {
+export function validateSavingRanks(
+  ranks: SavingRankThresholds,
+  locale: Locale = "en"
+): string | null {
   const values = [ranks.bronze, ranks.silver, ranks.gold, ranks.diamond];
   if (values.some((v) => !Number.isFinite(v) || v < 0 || v > MAX_MONEY)) {
-    return "Các mốc Rank phải là số hợp lệ từ 0 đến 1.000 tỷ ₫.";
+    return translate(locale, "settings.errRankValues");
   }
   if (
     !(
@@ -135,13 +139,16 @@ export function validateSavingRanks(ranks: SavingRankThresholds): string | null 
       ranks.gold < ranks.diamond
     )
   ) {
-    return "Mốc Rank phải tăng dần chặt: 0 ≤ Đồng < Bạc < Vàng < Kim Cương.";
+    return translate(locale, "settings.errRankOrder");
   }
   return null;
 }
 
-export function validateUserSettings(settings: UserSettings): string | null {
-  const rankErr = validateSavingRanks(settings.savingRanks);
+export function validateUserSettings(
+  settings: UserSettings,
+  locale: Locale = "en"
+): string | null {
+  const rankErr = validateSavingRanks(settings.savingRanks, locale);
   if (rankErr) return rankErr;
 
   if (
@@ -149,36 +156,38 @@ export function validateUserSettings(settings: UserSettings): string | null {
     settings.studyWipLimit < 1 ||
     settings.studyWipLimit > 50
   ) {
-    return "WIP Limit học tập phải là số nguyên từ 1 đến 50.";
+    return translate(locale, "settings.errWipRange");
   }
 
   const { startKg, targetKg, targetYear, targetMonth } = settings.weightGoal;
   if (!Number.isFinite(startKg) || startKg <= 0 || startKg > 500) {
-    return "Cân nặng bắt đầu phải lớn hơn 0 và tối đa 500 kg.";
+    return translate(locale, "settings.errStartKg");
   }
   if (!Number.isFinite(targetKg) || targetKg <= 0 || targetKg > 500) {
-    return "Cân nặng mục tiêu phải lớn hơn 0 và tối đa 500 kg.";
+    return translate(locale, "settings.errTargetKg");
   }
   if (!Number.isInteger(targetYear) || targetYear < 2020 || targetYear > 2100) {
-    return "Năm mục tiêu cân nặng phải nằm trong khoảng 2020–2100.";
+    return translate(locale, "settings.errTargetYear");
   }
   if (!Number.isInteger(targetMonth) || targetMonth < 1 || targetMonth > 12) {
-    return "Tháng mục tiêu cân nặng phải từ 1 đến 12.";
+    return translate(locale, "settings.errTargetMonth");
   }
 
   if (settings.fixedExpenses.length > MAX_FIXED_EXPENSES) {
-    return `Tối đa ${MAX_FIXED_EXPENSES} khoản chi cố định.`;
+    return translate(locale, "settings.errMaxFixed", {
+      max: MAX_FIXED_EXPENSES,
+    });
   }
   for (const item of settings.fixedExpenses) {
     if (!item.name.trim()) {
-      return "Tên khoản cố định không được để trống.";
+      return translate(locale, "settings.errEmptyFixedName");
     }
     if (
       !Number.isFinite(item.amount) ||
       item.amount < 0 ||
       item.amount > MAX_MONEY
     ) {
-      return `Số tiền của "${item.name}" phải lớn hơn hoặc bằng 0.`;
+      return translate(locale, "settings.errFixedAmount", { name: item.name });
     }
   }
 

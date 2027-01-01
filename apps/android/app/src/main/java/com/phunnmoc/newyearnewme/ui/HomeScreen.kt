@@ -37,10 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.phunnmoc.newyearnewme.R
 import com.phunnmoc.newyearnewme.data.PlannerState
 import com.phunnmoc.newyearnewme.domain.GoalCategory
 import com.phunnmoc.newyearnewme.domain.GoalProgressCalculator
@@ -76,8 +78,8 @@ fun HomeScreen(
         // Editorial Header
         item {
             ChronicleHeader(
-                eyebrow = "NĂM $year · TUẦN ${timeProgress.isoWeek}/${timeProgress.totalWeeks}",
-                title = "12 Tháng",
+                eyebrow = stringResource(R.string.home_eyebrow, year, timeProgress.isoWeek, timeProgress.totalWeeks),
+                title = stringResource(R.string.home_title),
                 trailing = {
                     ThemeToggleButton(isDark = state.isDarkTheme, onClick = onToggleTheme)
                 },
@@ -89,7 +91,11 @@ fun HomeScreen(
             ChronicleCard {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Thời gian năm đã trôi qua", style = ChronicleType.BodySm, color = palette.onSurfaceVariant)
+                        Text(
+                            text = stringResource(R.string.home_time_elapsed),
+                            style = ChronicleType.BodySm,
+                            color = palette.onSurfaceVariant,
+                        )
                         Text("${timeProgress.percent}%", style = ChronicleType.MonoSm, color = palette.onSurface)
                     }
                     ChronicleProgressBar(
@@ -101,7 +107,11 @@ fun HomeScreen(
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Mục tiêu đã hoàn thành", style = ChronicleType.BodySm, color = palette.onSurfaceVariant)
+                        Text(
+                            text = stringResource(R.string.home_goals_completed),
+                            style = ChronicleType.BodySm,
+                            color = palette.onSurfaceVariant,
+                        )
                         Text(
                             text = "${goalSummary.percent}% (${goalSummary.completed}/${goalSummary.total})",
                             style = ChronicleType.MonoSm,
@@ -125,8 +135,16 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Chọn tháng", style = ChronicleType.TitleMd, color = palette.onSurface)
-                    Text("Tháng $selectedMonth/$year", style = ChronicleType.MonoSm, color = palette.onSurfaceVariant)
+                    Text(
+                        text = stringResource(R.string.home_select_month),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.home_month_year, selectedMonth, year),
+                        style = ChronicleType.MonoSm,
+                        color = palette.onSurfaceVariant,
+                    )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (rowIdx in 0 until 3) {
@@ -167,7 +185,7 @@ fun HomeScreen(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.Center,
                                 ) {
-                                    Text("T$m", style = ChronicleType.MonoSm, color = fg)
+                                    Text(stringResource(monthShortRes(m)), style = ChronicleType.MonoSm, color = fg)
                                     Text(
                                         text = if (mGoals.isEmpty()) "—" else "$mDone/${mGoals.size}",
                                         style = ChronicleType.MonoSm,
@@ -202,7 +220,7 @@ fun HomeScreen(
                 ) {
                     if (quickTitle.isEmpty()) {
                         Text(
-                            text = "Thêm nhanh mục tiêu Tháng $selectedMonth...",
+                            text = stringResource(R.string.home_quick_add_placeholder, selectedMonth),
                             style = ChronicleType.BodySm,
                             color = palette.onSurfaceVariant,
                             maxLines = 1,
@@ -239,7 +257,11 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("+ Thêm", style = ChronicleType.LabelSm, color = palette.onPrimary)
+                    Text(
+                        text = stringResource(R.string.common_add_plus),
+                        style = ChronicleType.LabelSm,
+                        color = palette.onPrimary,
+                    )
                 }
             }
         }
@@ -252,12 +274,16 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Mục tiêu Tháng $selectedMonth",
+                    text = stringResource(R.string.home_month_goals_title, selectedMonth),
                     style = ChronicleType.TitleMd,
                     color = palette.onSurface,
                 )
                 Text(
-                    text = "${selectedMonthGoals.count { it.status == GoalStatus.DONE }}/${selectedMonthGoals.size} xong",
+                    text = stringResource(
+                        R.string.home_goals_done_count,
+                        selectedMonthGoals.count { it.status == GoalStatus.DONE },
+                        selectedMonthGoals.size,
+                    ),
                     style = ChronicleType.MonoSm,
                     color = palette.onSurfaceVariant,
                 )
@@ -268,7 +294,7 @@ fun HomeScreen(
             item {
                 ChronicleCard(containerColor = palette.surfaceLow) {
                     Text(
-                        text = "Chưa có mục tiêu nào cho Tháng $selectedMonth. Nhập ở trên để thêm nhanh.",
+                        text = stringResource(R.string.home_month_empty, selectedMonth),
                         style = ChronicleType.BodySm,
                         color = palette.onSurfaceVariant,
                     )
@@ -312,7 +338,10 @@ fun HomeScreen(
                                 )
                                 if (goal.rolledFromMonth != null) {
                                     Text(
-                                        text = "Chuyển từ T${goal.rolledFromMonth}",
+                                        text = stringResource(
+                                            R.string.home_rolled_from,
+                                            stringResource(monthShortRes(goal.rolledFromMonth)),
+                                        ),
                                         style = ChronicleType.MonoSm,
                                         color = palette.pastelAmberFg,
                                     )
@@ -336,7 +365,7 @@ fun HomeScreen(
                             if (isDone) {
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
-                                    contentDescription = "Đã hoàn thành",
+                                    contentDescription = stringResource(R.string.common_completed),
                                     tint = palette.pastelGreenFg,
                                     modifier = Modifier.size(20.dp),
                                 )

@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 import { Award, CheckCircle2, Pin, RotateCw, X } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
+import { formatMonthShort } from "@/i18n";
 import type {
   StudyCard,
   StudyFolder,
@@ -23,6 +25,7 @@ export function ConfirmOutputModal({
   onConfirm,
   onCancel,
 }: ConfirmOutputModalProps) {
+  const { locale, t } = useLocale();
   const [outputType, setOutputType] = useState<StudyOutputType>(card.outputType);
   const [outputNote, setOutputNote] = useState(card.outputNote);
   const [submitting, setSubmitting] = useState(false);
@@ -34,7 +37,7 @@ export function ConfirmOutputModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!trimmedNote) {
-      setError("Vui lòng nhập mô tả hoặc link sản phẩm đầu ra.");
+      setError(t("confirmOutput.errEmpty"));
       return;
     }
     setError(null);
@@ -42,7 +45,7 @@ export function ConfirmOutputModal({
     try {
       await onConfirm({ outputType, outputNote: trimmedNote });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể hoàn tất thẻ.");
+      setError(err instanceof Error ? err.message : t("confirmOutput.errSave"));
       setSubmitting(false);
     }
   };
@@ -66,18 +69,19 @@ export function ConfirmOutputModal({
                 id="confirm-output-title"
                 className="font-editorial text-xl font-semibold text-on-surface"
               >
-                Xác nhận Đầu ra
+                {t("confirmOutput.title")}
               </h2>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">
-              Để chuyển thẻ sang cột <strong>Đã nắm vững</strong>, hãy ghi nhận
-              sản phẩm đầu ra cụ thể.
+              {t("confirmOutput.subtitlePrefix")}
+              <strong>{t("study.col.mastered")}</strong>
+              {t("confirmOutput.subtitleSuffix")}
             </p>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            aria-label="Đóng"
+            aria-label={t("common.close")}
             className="rounded p-1 text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -95,7 +99,7 @@ export function ConfirmOutputModal({
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ backgroundColor: pastel.dotHex }}
               />
-              {folder?.name ?? "Học tập"}
+              {folder?.name ?? t("category.study")}
             </span>
             <span className="text-sm font-semibold text-on-surface truncate">
               {card.title}
@@ -104,13 +108,21 @@ export function ConfirmOutputModal({
           <div className="mt-2 space-y-1 text-[11px] text-on-surface-variant">
             <p className="flex items-center gap-1.5">
               <RotateCw className="h-3 w-3 shrink-0" />
-              Tự động đặt lịch Nhắc ôn tập nhẹ sau <strong>30 ngày</strong>.
+              <span>
+                {t("confirmOutput.reviewAutoPrefix")}
+                <strong>{t("confirmOutput.reviewAutoDays")}</strong>
+                {t("confirmOutput.reviewAutoSuffix")}
+              </span>
             </p>
             {card.pinnedGoalId && card.pinnedMonth && (
               <p className="flex items-center gap-1.5">
                 <Pin className="h-3 w-3 shrink-0" />
-                Tự động đánh dấu <strong>Hoàn thành</strong> mục tiêu đã ghim
-                trên Home (T{card.pinnedMonth}).
+                <span>
+                  {t("confirmOutput.pinAutoPrefix")}
+                  {formatMonthShort(locale, card.pinnedMonth)}
+                  {t("confirmOutput.pinAutoSuffix")}
+                  <strong>{t("goalModal.statusDone")}</strong>.
+                </span>
               </p>
             )}
           </div>
@@ -119,7 +131,7 @@ export function ConfirmOutputModal({
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-on-surface">
-              Loại sản phẩm đầu ra
+              {t("studyCard.outputTypeLabel")}
             </label>
             <div className="mt-1.5 grid grid-cols-3 gap-2">
               {OUTPUT_TYPES.map((type) => {
@@ -135,7 +147,7 @@ export function ConfirmOutputModal({
                         : "border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline"
                     }`}
                   >
-                    {OUTPUT_TYPE_META[type].label}
+                    {t(OUTPUT_TYPE_META[type].labelKey)}
                   </button>
                 );
               })}
@@ -147,7 +159,7 @@ export function ConfirmOutputModal({
               htmlFor="confirm-output-note"
               className="block text-xs font-semibold text-on-surface"
             >
-              Mô tả kết quả hoặc link sản phẩm{" "}
+              {t("confirmOutput.noteLabel")}{" "}
               <span className="text-error">*</span>
             </label>
             <textarea
@@ -156,7 +168,7 @@ export function ConfirmOutputModal({
               value={outputNote}
               onChange={(e) => setOutputNote(e.target.value)}
               maxLength={10000}
-              placeholder={OUTPUT_TYPE_META[outputType].placeholder}
+              placeholder={t(OUTPUT_TYPE_META[outputType].placeholderKey)}
               className="mt-1.5 w-full rounded border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
               autoFocus
             />
@@ -174,7 +186,7 @@ export function ConfirmOutputModal({
               onClick={onCancel}
               className="rounded border border-outline-variant px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
             >
-              Huỷ (giữ nguyên cột cũ)
+              {t("confirmOutput.cancelKeep")}
             </button>
             <button
               type="submit"
@@ -182,7 +194,7 @@ export function ConfirmOutputModal({
               className="inline-flex items-center gap-1.5 rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 disabled:opacity-40 cursor-pointer"
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
-              {submitting ? "Đang lưu..." : "Xác nhận Đã nắm vững"}
+              {submitting ? t("common.saving") : t("confirmOutput.confirmBtn")}
             </button>
           </div>
         </form>

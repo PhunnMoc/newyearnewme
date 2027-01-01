@@ -15,11 +15,13 @@ import {
   signOut as firebaseSignOut,
   type User,
 } from "firebase/auth";
+import { useLocale } from "@/contexts/LocaleContext";
 import {
   getFirebaseAuth,
   googleAuthProvider,
   isFirebaseConfigured,
 } from "@/lib/firebase/client";
+import type { TranslationKey } from "@/i18n";
 
 function getAuthErrorCode(err: unknown): string {
   return typeof err === "object" && err !== null && "code" in err
@@ -27,20 +29,23 @@ function getAuthErrorCode(err: unknown): string {
     : "";
 }
 
-function formatAuthError(err: unknown): string {
+function formatAuthError(
+  err: unknown,
+  t: (key: TranslationKey) => string
+): string {
   const code = getAuthErrorCode(err);
 
   switch (code) {
     case "auth/unauthorized-domain":
-      return "Domain hiện tại chưa được cấp phép trong Firebase Authentication (Authorized domains).";
+      return t("auth.errorUnauthorizedDomain");
     case "auth/popup-closed-by-user":
-      return "Đã đóng cửa sổ đăng nhập Google.";
+      return t("auth.errorPopupClosed");
     case "auth/popup-blocked":
-      return "Trình duyệt đang chặn popup. Đang chuyển sang trang đăng nhập Google...";
+      return t("auth.errorPopupBlocked");
     case "auth/too-many-requests":
-      return "Thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.";
+      return t("auth.errorTooManyRequests");
     default:
-      return err instanceof Error ? err.message : "Đăng nhập thất bại.";
+      return err instanceof Error ? err.message : t("auth.errorGeneric");
   }
 }
 
@@ -56,6 +61,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { t } = useLocale();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch((err) => {
         if (active) {
-          setError(formatAuthError(err));
+          setError(formatAuthError(err, t));
         }
       })
       .finally(() => {
@@ -101,12 +107,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       unsub();
     };
-  }, []);
+  }, [t]);
 
   const signInWithGoogle = async () => {
     const auth = getFirebaseAuth();
     if (!auth) {
-      setError("Chưa cấu hình biến môi trường Firebase (.env.local).");
+      setError(t("auth.errorNotConfigured"));
       return;
     }
     setError(null);
@@ -122,11 +128,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await signInWithRedirect(auth, googleAuthProvider);
           return;
         } catch (redirectErr) {
-          setError(formatAuthError(redirectErr));
+          setError(formatAuthError(redirectErr, t));
           return;
         }
       }
-      setError(formatAuthError(err));
+      setError(formatAuthError(err, t));
     }
   };
 

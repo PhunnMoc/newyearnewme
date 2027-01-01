@@ -45,11 +45,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.phunnmoc.newyearnewme.R
+import com.phunnmoc.newyearnewme.domain.SavingRank
 import com.phunnmoc.newyearnewme.ui.theme.ChronicleType
 import com.phunnmoc.newyearnewme.ui.theme.LocalChroniclePalette
 import java.util.Locale
@@ -115,7 +119,7 @@ fun ThemeToggleButton(
     ) {
         Icon(
             imageVector = if (isDark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
-            contentDescription = "Chuyển giao diện Sáng/Tối",
+            contentDescription = stringResource(R.string.common_toggle_theme),
             tint = palette.onSurface,
             modifier = Modifier.size(20.dp),
         )
@@ -241,7 +245,7 @@ fun BraindumpBox(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "Gửi",
+                    text = stringResource(R.string.common_send),
                     style = ChronicleType.LabelSm,
                     color = palette.onPrimary,
                 )
@@ -259,17 +263,17 @@ fun BraindumpBox(
 
 private data class ChronicleTab(
     val route: String,
-    val label: String,
+    @StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 )
 
 private val ChronicleTabs = listOf(
-    ChronicleTab("today", "Hôm nay", Icons.Filled.Widgets, Icons.Outlined.Widgets),
-    ChronicleTab("home", "12 Tháng", Icons.Filled.CalendarViewMonth, Icons.Outlined.CalendarViewMonth),
-    ChronicleTab("study", "Học tập", Icons.Filled.MenuBook, Icons.Outlined.MenuBook),
-    ChronicleTab("saving", "Tiết kiệm", Icons.Filled.Savings, Icons.Outlined.Savings),
-    ChronicleTab("settings", "Cài đặt", Icons.Filled.Tune, Icons.Outlined.Tune),
+    ChronicleTab("today", R.string.nav_today, Icons.Filled.Widgets, Icons.Outlined.Widgets),
+    ChronicleTab("home", R.string.nav_year, Icons.Filled.CalendarViewMonth, Icons.Outlined.CalendarViewMonth),
+    ChronicleTab("study", R.string.nav_study, Icons.Filled.MenuBook, Icons.Outlined.MenuBook),
+    ChronicleTab("saving", R.string.nav_saving, Icons.Filled.Savings, Icons.Outlined.Savings),
+    ChronicleTab("settings", R.string.nav_settings, Icons.Filled.Tune, Icons.Outlined.Tune),
 )
 
 @Composable
@@ -296,6 +300,7 @@ fun ChronicleBottomBar(
                 val isSelected = currentRoute == tab.route ||
                     (tab.route == "today" && currentRoute == "health")
                 val tint = if (isSelected) palette.primary else palette.onSurfaceVariant
+                val label = stringResource(tab.labelRes)
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -308,12 +313,12 @@ fun ChronicleBottomBar(
                 ) {
                     Icon(
                         imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                        contentDescription = tab.label,
+                        contentDescription = label,
                         tint = tint,
                         modifier = Modifier.size(22.dp),
                     )
                     Text(
-                        text = tab.label,
+                        text = label,
                         style = ChronicleType.LabelSm.copy(fontSize = 11.sp),
                         color = tint,
                         maxLines = 1,
@@ -323,6 +328,32 @@ fun ChronicleBottomBar(
             }
         }
     }
+}
+
+@StringRes
+fun rankLabelRes(rank: SavingRank): Int = when (rank) {
+    SavingRank.NONE -> R.string.rank_none
+    SavingRank.BRONZE -> R.string.rank_bronze
+    SavingRank.SILVER -> R.string.rank_silver
+    SavingRank.GOLD -> R.string.rank_gold
+    SavingRank.DIAMOND -> R.string.rank_diamond
+}
+
+@StringRes
+fun monthShortRes(month: Int): Int = when (month) {
+    1 -> R.string.month_short_1
+    2 -> R.string.month_short_2
+    3 -> R.string.month_short_3
+    4 -> R.string.month_short_4
+    5 -> R.string.month_short_5
+    6 -> R.string.month_short_6
+    7 -> R.string.month_short_7
+    8 -> R.string.month_short_8
+    9 -> R.string.month_short_9
+    10 -> R.string.month_short_10
+    11 -> R.string.month_short_11
+    12 -> R.string.month_short_12
+    else -> R.string.month_short_1
 }
 
 fun formatMillions1(value: Double): String {

@@ -10,6 +10,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
+import { formatMonthName } from "@/i18n";
 import {
   formatCompactVnd,
   formatVnd,
@@ -98,6 +100,7 @@ export function CheckInModal({
   onSaveCheckIn,
   onDeleteCheckIn,
 }: CheckInModalProps) {
+  const { locale, t } = useLocale();
   const activeKey = formatMonthKey(year, selectedMonth);
   const existingLog = savingsByMonth[selectedMonth];
 
@@ -170,6 +173,7 @@ export function CheckInModal({
   );
   const nextRankTarget = getNextRankTarget(displayedRank, savingRanks);
   const hasEmptyExpenseName = fixedExpenses.some((item) => !item.name.trim());
+  const selectedMonthName = formatMonthName(locale, selectedMonth, true);
 
   const updateDraft = (updater: (current: CheckInDraft) => CheckInDraft) => {
     setSubmitError(null);
@@ -256,7 +260,7 @@ export function CheckInModal({
     });
 
     if (!result.ok) {
-      setSubmitError(result.error ?? "Không thể lưu check-in tháng này.");
+      setSubmitError(result.error ?? t("checkIn.errSave"));
       return;
     }
 
@@ -273,7 +277,7 @@ export function CheckInModal({
     setSubmitError(null);
     const result = await onDeleteCheckIn(activeKey);
     if (!result.ok) {
-      setSubmitError(result.error ?? "Không thể xóa check-in tháng này.");
+      setSubmitError(result.error ?? t("checkIn.errDelete"));
       return;
     }
     setDraft(null);
@@ -301,17 +305,16 @@ export function CheckInModal({
                 id="log-saving-modal-title"
                 className="font-editorial text-xl font-semibold text-on-surface"
               >
-                Chốt sổ tiết kiệm tháng
+                {t("checkIn.modalTitle")}
               </h3>
               <p className="mt-0.5 text-xs text-on-surface-variant">
-                Bản sao khoản cố định độc lập theo tháng — không làm thay đổi
-                Cài đặt gốc.
+                {t("checkIn.modalSubtitle")}
               </p>
             </div>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={t("common.close")}
               className="rounded p-1.5 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -332,16 +335,14 @@ export function CheckInModal({
             <div className="flex items-start gap-2 rounded border border-rank-gold/40 bg-[var(--pastel-amber-bg)] px-3 py-2.5 text-xs text-[var(--pastel-amber-fg)]">
               <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                Tháng {String(selectedMonth).padStart(2, "0")}/{year} đang giữ
-                lịch sử mốc chuẩn{" "}
-                <strong className="tabular-metric">
-                  {formatCompactVnd(existingLog!.standardThresholdSnapshot)}
-                </strong>
-                . Lưu lại sẽ áp dụng mốc Rank hiện tại (
-                <strong className="tabular-metric">
-                  {formatCompactVnd(savingRanks.bronze)}
-                </strong>
-                ).
+                {t("checkIn.snapshotDiffNotice", {
+                  month: selectedMonthName,
+                  year,
+                  oldThreshold: formatCompactVnd(
+                    existingLog!.standardThresholdSnapshot
+                  ),
+                  newThreshold: formatCompactVnd(savingRanks.bronze),
+                })}
               </span>
             </div>
           )}
@@ -353,7 +354,7 @@ export function CheckInModal({
                 htmlFor="modal-saving-month-select"
                 className="text-xs font-medium text-on-surface-variant"
               >
-                Tháng
+                {t("checkIn.monthLabel")}
               </label>
               <select
                 id="modal-saving-month-select"
@@ -366,7 +367,7 @@ export function CheckInModal({
                   const logged = Boolean(savingsByMonth[m]);
                   return (
                     <option key={m} value={m}>
-                      Tháng {String(m).padStart(2, "0")}
+                      {formatMonthName(locale, m, true)}
                       {logged ? " ✓" : ""}
                     </option>
                   );
@@ -379,7 +380,7 @@ export function CheckInModal({
                 htmlFor="modal-saving-income"
                 className="text-xs font-medium text-on-surface-variant"
               >
-                Thu nhập (VNĐ)
+                {t("checkIn.incomeLabel")}
               </label>
               <input
                 id="modal-saving-income"
@@ -403,7 +404,7 @@ export function CheckInModal({
                 htmlFor="modal-saving-other"
                 className="text-xs font-medium text-on-surface-variant"
               >
-                Chi biến động khác (VNĐ)
+                {t("checkIn.otherLabel")}
               </label>
               <input
                 id="modal-saving-other"
@@ -428,10 +429,12 @@ export function CheckInModal({
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="text-xs font-semibold text-on-surface">
-                  Khoản cố định Tháng {String(selectedMonth).padStart(2, "0")}{" "}
+                  {t("checkIn.fixedHeader", { month: selectedMonthName })}{" "}
                   <span className="tabular-metric font-normal text-on-surface-variant">
-                    ({fixedExpenses.length} khoản ·{" "}
-                    {formatVnd(fixedExpensesTotal)})
+                    {t("checkIn.fixedMeta", {
+                      count: fixedExpenses.length,
+                      total: formatVnd(fixedExpensesTotal),
+                    })}
                   </span>
                 </p>
               </div>
@@ -442,7 +445,7 @@ export function CheckInModal({
                 className="inline-flex items-center gap-1 rounded border border-outline-variant bg-surface-lowest px-2.5 py-1 text-[11px] font-medium text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface cursor-pointer disabled:opacity-50"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                Tải lại từ Cài đặt
+                {t("checkIn.reloadFromSettings")}
               </button>
             </div>
 
@@ -454,7 +457,7 @@ export function CheckInModal({
                 >
                   <input
                     type="text"
-                    aria-label="Tên khoản cố định"
+                    aria-label={t("checkIn.expenseNameAria")}
                     value={item.name}
                     onChange={(e) =>
                       handleUpdateFixedExpense(item.id, {
@@ -471,7 +474,9 @@ export function CheckInModal({
                     type="number"
                     min={0}
                     step={100000}
-                    aria-label={`Số tiền ${item.name}`}
+                    aria-label={t("checkIn.expenseAmountAria", {
+                      name: item.name,
+                    })}
                     value={item.amount}
                     onChange={(e) => {
                       const val =
@@ -488,7 +493,7 @@ export function CheckInModal({
                   <button
                     type="button"
                     onClick={() => handleDeleteFixedExpense(item.id)}
-                    aria-label={`Xóa ${item.name}`}
+                    aria-label={t("saving.deleteItemAria", { name: item.name })}
                     className="inline-flex h-7 w-7 items-center justify-center rounded border border-outline-variant bg-surface-lowest text-on-surface-variant hover:border-error/60 hover:text-error cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -508,7 +513,7 @@ export function CheckInModal({
                       handleAddFixedExpense();
                     }
                   }}
-                  placeholder="Thêm khoản riêng tháng này..."
+                  placeholder={t("checkIn.addExpensePlaceholder")}
                   className="w-full rounded border border-outline-variant bg-surface-lowest px-2.5 py-1.5 text-xs text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
                 />
                 <input
@@ -523,7 +528,7 @@ export function CheckInModal({
                       handleAddFixedExpense();
                     }
                   }}
-                  placeholder="Số tiền (VNĐ)"
+                  placeholder={t("checkIn.amountPlaceholder")}
                   className="tabular-metric w-full rounded border border-outline-variant bg-surface-lowest px-2.5 py-1.5 text-right text-xs text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
                 />
                 <button
@@ -535,7 +540,7 @@ export function CheckInModal({
                   className="inline-flex h-7 items-center justify-center gap-1 rounded border border-outline-variant bg-surface-lowest px-2.5 text-xs font-medium text-on-surface hover:bg-surface-high cursor-pointer disabled:opacity-45"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Thêm
+                  {t("common.add")}
                 </button>
               </div>
             </div>
@@ -552,7 +557,7 @@ export function CheckInModal({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                  Tích lũy ròng tháng {String(selectedMonth).padStart(2, "0")}
+                  {t("checkIn.netSavingHeader", { month: selectedMonthName })}
                 </p>
                 <p
                   className={`tabular-metric mt-1 text-2xl font-semibold ${
@@ -576,8 +581,10 @@ export function CheckInModal({
                   aria-hidden="true"
                 />
                 <div className="leading-tight">
-                  <p className="text-xs font-semibold">{rankMeta.label}</p>
-                  <p className="text-[10px] opacity-80">{rankMeta.subtitle}</p>
+                  <p className="text-xs font-semibold">{t(rankMeta.labelKey)}</p>
+                  <p className="text-[10px] opacity-80">
+                    {t(rankMeta.subtitleKey)}
+                  </p>
                 </div>
               </div>
             </div>
@@ -586,10 +593,15 @@ export function CheckInModal({
               <div className="flex items-center justify-between text-xs">
                 <span className="text-on-surface-variant">
                   {displayedRank === "none"
-                    ? `Tiến độ đạt chuẩn (${formatCompactVnd(displayedStandardThreshold)})`
+                    ? t("checkIn.progressToStandard", {
+                        threshold: formatCompactVnd(displayedStandardThreshold),
+                      })
                     : nextRankTarget
-                      ? `Hạng kế tiếp: ${nextRankTarget.label} (${formatCompactVnd(nextRankTarget.threshold)})`
-                      : "Đã đạt hạng cao nhất!"}
+                      ? t("checkIn.nextRank", {
+                          label: t(nextRankTarget.labelKey),
+                          threshold: formatCompactVnd(nextRankTarget.threshold),
+                        })
+                      : t("checkIn.maxRankReached")}
                 </span>
                 <span className="tabular-metric font-semibold text-on-surface">
                   {progressPercent}%
@@ -623,8 +635,8 @@ export function CheckInModal({
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                   {confirmDeleteKey === activeKey
-                    ? "Bấm lần nữa để xóa"
-                    : "Xóa chốt sổ"}
+                    ? t("checkIn.confirmDelete")
+                    : t("checkIn.deleteCheckIn")}
                 </button>
               )}
             </div>
@@ -635,14 +647,14 @@ export function CheckInModal({
                 onClick={onClose}
                 className="rounded border border-outline-variant bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-high cursor-pointer"
               >
-                Hủy
+                {t("common.cancel")}
               </button>
               <button
                 type="submit"
                 disabled={saving || hasEmptyExpenseName}
                 className="rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
               >
-                {saving ? "Đang lưu..." : "Lưu & Xếp hạng"}
+                {saving ? t("common.saving") : t("checkIn.saveAndRank")}
               </button>
             </div>
           </div>

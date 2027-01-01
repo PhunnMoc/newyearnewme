@@ -23,6 +23,8 @@ import {
   Pin,
   Plus,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
+import { formatMonthShort } from "@/i18n";
 import type { KanbanColumn, StudyCard, StudyFolder } from "@/types/domain";
 import {
   KANBAN_COLUMNS,
@@ -49,6 +51,7 @@ export function KanbanBoard({
   onQuickScheduleCard,
   onAddCardInColumn,
 }: KanbanBoardProps) {
+  const { t } = useLocale();
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -93,7 +96,7 @@ export function KanbanBoard({
       onDragCancel={() => setActiveCardId(null)}
     >
       <section
-        aria-label="Bảng Kanban học tập 4 cột"
+        aria-label={t("study.kanbanAria")}
         className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"
       >
         {KANBAN_COLUMNS.map((col) => {
@@ -102,7 +105,7 @@ export function KanbanBoard({
             <KanbanColumnDroppable
               key={col.id}
               columnId={col.id}
-              label={col.label}
+              label={t(col.labelKey)}
               cards={colCards}
               foldersById={foldersById}
               wipLimit={col.id === "learning" ? wipLimit : null}
@@ -153,6 +156,7 @@ function KanbanColumnDroppable({
   onQuickScheduleCard,
   onAddCard,
 }: KanbanColumnDroppableProps) {
+  const { t } = useLocale();
   const { isOver, setNodeRef } = useDroppable({ id: columnId });
   const isOverWip = wipLimit !== null && cards.length > wipLimit;
 
@@ -177,8 +181,11 @@ function KanbanColumnDroppable({
             <span
               title={
                 isOverWip
-                  ? `Vượt giới hạn WIP (${cards.length}/${wipLimit})`
-                  : `Giới hạn WIP: ${wipLimit} thẻ`
+                  ? t("study.wipOverTitle", {
+                      count: cards.length,
+                      limit: wipLimit,
+                    })
+                  : t("study.wipLimitTitle", { limit: wipLimit })
               }
               className="tabular-metric inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold"
               style={
@@ -199,8 +206,8 @@ function KanbanColumnDroppable({
         <button
           type="button"
           onClick={onAddCard}
-          title={`Thêm thẻ vào ${label}`}
-          aria-label={`Thêm thẻ vào ${label}`}
+          title={t("study.addCardToCol", { label })}
+          aria-label={t("study.addCardToCol", { label })}
           className="rounded p-1 text-on-surface-variant transition-colors duration-120 hover:bg-surface-container hover:text-on-surface cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
@@ -213,7 +220,7 @@ function KanbanColumnDroppable({
           style={PASTEL_STYLES.coral.badgeStyle}
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
-          <span>Vượt WIP Limit ({wipLimit}) — cân nhắc hoàn thành bớt.</span>
+          <span>{t("study.wipOverBanner", { limit: wipLimit })}</span>
         </div>
       )}
 
@@ -221,7 +228,7 @@ function KanbanColumnDroppable({
       <div className="flex-1 space-y-2.5 p-2.5">
         {cards.length === 0 ? (
           <div className="flex h-28 flex-col items-center justify-center rounded border border-dashed border-outline-variant/70 px-3 text-center text-xs text-outline">
-            <span>Kéo thẻ vào đây</span>
+            <span>{t("study.dragCardHere")}</span>
           </div>
         ) : (
           cards.map((card) => (
@@ -296,6 +303,7 @@ function StudyCardSurface({
   onMoveColumn,
   onQuickSchedule,
 }: StudyCardSurfaceProps) {
+  const { locale, t } = useLocale();
   const pastel = PASTEL_STYLES[folder?.color ?? "blue"];
   const totalChecklist = card.checklist.length;
   const doneChecklist = card.checklist.filter((item) => item.done).length;
@@ -323,16 +331,20 @@ function StudyCardSurface({
               className="h-1.5 w-1.5 shrink-0 rounded-full"
               style={{ backgroundColor: pastel.dotHex }}
             />
-            <span className="truncate">{folder?.name ?? "Chưa phân loại"}</span>
+            <span className="truncate">
+              {folder?.name ?? t("study.uncategorized")}
+            </span>
           </span>
 
           {card.pinnedMonth ? (
             <span
-              title={`Đã ghim lên Home Tháng ${card.pinnedMonth}`}
+              title={t("study.pinnedToHome", {
+                month: formatMonthShort(locale, card.pinnedMonth),
+              })}
               className="tabular-metric inline-flex items-center gap-0.5 rounded border border-outline-variant bg-surface-low px-1.5 py-0.5 text-[10px] font-medium text-on-surface-variant"
             >
               <Pin className="h-2.5 w-2.5" />
-              T{card.pinnedMonth}
+              {formatMonthShort(locale, card.pinnedMonth)}
             </span>
           ) : null}
 
@@ -345,7 +357,7 @@ function StudyCardSurface({
 
         <button
           type="button"
-          aria-label="Kéo thả thẻ"
+          aria-label={t("study.dragCardAria")}
           className="shrink-0 cursor-grab rounded p-0.5 text-outline hover:bg-surface-high hover:text-on-surface active:cursor-grabbing"
           {...dragHandleProps}
         >
@@ -368,7 +380,7 @@ function StudyCardSurface({
           <div className="flex items-center justify-between text-[11px] text-on-surface-variant">
             <span className="inline-flex items-center gap-1">
               <CheckSquare className="h-3 w-3" />
-              Checklist
+              {t("study.checklist")}
             </span>
             <span className="tabular-metric">
               {doneChecklist}/{totalChecklist}
@@ -390,11 +402,11 @@ function StudyCardSurface({
       <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
         <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           <span className="rounded border border-outline-variant bg-surface-low px-1.5 py-0.5 text-[10px] font-medium text-on-surface-variant truncate">
-            {outputMeta.label}
+            {t(outputMeta.labelKey)}
           </span>
           <span className="tabular-metric inline-flex items-center gap-0.5 text-[11px] text-outline">
             <Clock className="h-3 w-3" />
-            {card.estimatedMinutes}p
+            {t("study.minutesShort", { minutes: card.estimatedMinutes })}
           </span>
         </div>
 
@@ -405,11 +417,11 @@ function StudyCardSurface({
               e.stopPropagation();
               onQuickSchedule();
             }}
-            title="Xếp lịch Research tuần cho thẻ này"
+            title={t("study.quickScheduleTitle")}
             className="inline-flex shrink-0 items-center gap-1 rounded border border-outline-variant bg-surface-low px-1.5 py-0.5 text-[10px] font-semibold text-on-surface-variant transition-colors duration-120 hover:border-outline hover:bg-surface-high hover:text-on-surface cursor-pointer"
           >
             <CalendarPlus className="h-3 w-3" />
-            + Lịch
+            {t("study.quickScheduleBtn")}
           </button>
         )}
       </div>
@@ -421,18 +433,18 @@ function StudyCardSurface({
             htmlFor={`move-${card.id}`}
             className="text-[10px] text-outline"
           >
-            Chuyển cột
+            {t("study.moveColumn")}
           </label>
           <select
             id={`move-${card.id}`}
-            aria-label={`Chuyển cột cho ${card.title}`}
+            aria-label={t("study.moveColumnAria", { title: card.title })}
             value={card.column}
             onChange={(e) => onMoveColumn(e.target.value as KanbanColumn)}
             className="rounded border border-outline-variant bg-surface-low px-1.5 py-0.5 text-[11px] text-on-surface-variant focus:border-outline focus:outline-none cursor-pointer"
           >
             {KANBAN_COLUMNS.map((col) => (
               <option key={col.id} value={col.id}>
-                {col.label}
+                {t(col.labelKey)}
               </option>
             ))}
           </select>

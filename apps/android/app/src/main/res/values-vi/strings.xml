@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App & Widget Metadata -->
+    <string name="app_name">Chronicle</string>
+    <string name="widget_year_progress_label">Chronicle · Tiến độ Năm (4×2)</string>
+    <string name="widget_year_progress_desc">Lưới 12 tháng, % năm vs % mục tiêu và deadline gần nhất</string>
+    <string name="widget_study_label">Chronicle · Học tập Tuần (4×2)</string>
+    <string name="widget_study_desc">Lịch Research hôm nay và nhắc ôn tập nhẹ</string>
+    <string name="widget_health_label">Chronicle · Sức khỏe &amp; Streak (4×2)</string>
+    <string name="widget_health_desc">Tập Gym, Ăn ngoài, Streak và mục tiêu Cân nặng</string>
+    <string name="widget_saving_label">Chronicle · Hạng Tiết kiệm (2×2)</string>
+    <string name="widget_saving_desc">Huy hiệu Rank tháng gần nhất và tổng tích lũy năm</string>
+
+    <!-- Common & Navigation -->
+    <string name="nav_today">Hôm nay</string>
+    <string name="nav_year">12 Tháng</string>
+    <string name="nav_study">Học tập</string>
+    <string name="nav_saving">Tiết kiệm</string>
+    <string name="nav_settings">Cài đặt</string>
+    <string name="common_send">Gửi</string>
+    <string name="common_save">Lưu</string>
+    <string name="common_saved">Đã lưu</string>
+    <string name="common_add">Thêm</string>
+    <string name="common_add_plus">+ Thêm</string>
+    <string name="common_back">Quay lại</string>
+    <string name="common_completed">Đã hoàn thành</string>
+    <string name="common_toggle_theme">Chuyển giao diện Sáng/Tối</string>
+    <string name="common_all">Tất cả</string>
+    <string name="common_details_arrow">Chi tiết →</string>
+
+    <!-- Days of week -->
+    <string name="day_monday">Thứ Hai</string>
+    <string name="day_tuesday">Thứ Ba</string>
+    <string name="day_wednesday">Thứ Tư</string>
+    <string name="day_thursday">Thứ Năm</string>
+    <string name="day_friday">Thứ Sáu</string>
+    <string name="day_saturday">Thứ Bảy</string>
+    <string name="day_sunday">Chủ Nhật</string>
+    <string name="day_short_mon">T2</string>
+    <string name="day_short_tue">T3</string>
+    <string name="day_short_wed">T4</string>
+    <string name="day_short_thu">T5</string>
+    <string name="day_short_fri">T6</string>
+    <string name="day_short_sat">T7</string>
+    <string name="day_short_sun">CN</string>
+
+    <!-- Short Month Labels -->
+    <string name="month_short_1">T1</string>
+    <string name="month_short_2">T2</string>
+    <string name="month_short_3">T3</string>
+    <string name="month_short_4">T4</string>
+    <string name="month_short_5">T5</string>
+    <string name="month_short_6">T6</string>
+    <string name="month_short_7">T7</string>
+    <string name="month_short_8">T8</string>
+    <string name="month_short_9">T9</string>
+    <string name="month_short_10">T10</string>
+    <string name="month_short_11">T11</string>
+    <string name="month_short_12">T12</string>
+
+    <!-- Ranks -->
+    <string name="rank_none">Chưa đạt</string>
+    <string name="rank_bronze">Hạng Đồng</string>
+    <string name="rank_silver">Hạng Bạc</string>
+    <string name="rank_gold">Hạng Vàng</string>
+    <string name="rank_diamond">Kim Cương</string>
+
+    <!-- Login Screen -->
+    <string name="login_sync_badge">Đồng bộ Web &amp; Android</string>
+    <string name="login_title">Đăng nhập Chronicle</string>
+    <string name="login_subtitle">Sử dụng tài khoản Google để đồng bộ kế hoạch 12 tháng, bảng Kanban học tập và quỹ tiết kiệm giữa Web và Android.</string>
+    <string name="login_connecting">Đang kết nối Google…</string>
+    <string name="login_continue_google">Tiếp tục với Google</string>
+    <string name="login_permission_note">Chỉ yêu cầu quyền đọc tên &amp; email cơ bản</string>
+    <string name="login_web_sync_note">Tự động đồng bộ dữ liệu với Web newyearnewme</string>
+    <string name="login_footer_year">Chronicle · %1$d</string>
+    <string name="login_footer_firebase">Firebase Realtime Sync</string>
+    <string name="auth_err_missing_client_id">Thiếu default_web_client_id trong google-services.json. Hãy kiểm tra cấu hình Firebase Android.</string>
+    <string name="auth_err_invalid_token">Không nhận được Google ID Token hợp lệ.</string>
+    <string name="auth_err_cancelled">Đã huỷ đăng nhập Google.</string>
+    <string name="auth_err_no_credential">Không tìm thấy tài khoản Google trên thiết bị. Hãy kiểm tra tài khoản Google trong Cài đặt máy.</string>
+    <string name="auth_err_parse_token">Lỗi đọc Google ID Token: %1$s</string>
+    <string name="auth_err_unknown">không rõ</string>
+    <string name="auth_err_generic">Đăng nhập Google thất bại.</string>
+
+    <!-- Today Screen -->
+    <string name="today_title">Check-in &amp; Widgets</string>
+    <string name="today_habits_title">Thói quen hôm nay</string>
+    <string name="today_tap_to_save">Chạm để lưu</string>
+    <string name="today_habit_study">Học 60p</string>
+    <string name="today_habit_gym">Gym +1</string>
+    <string name="today_habit_eating_out">Ăn ngoài</string>
+    <string name="today_braindump_title">Quăng nhanh Braindump</string>
+    <string name="today_braindump_dest">Gửi → Web Inbox</string>
+    <string name="today_braindump_placeholder">Link, sách hoặc ý tưởng muốn học…</string>
+    <string name="today_braindump_feedback">Đã gửi vào Inbox Web — cuối tuần mở Web để xếp lịch theo tuần.</string>
+    <string name="today_overview_title">Tổng quan hôm nay</string>
+    <string name="today_overview_badge">Material You · 24dp</string>
+    <string name="today_gym_label">Gym</string>
+    <string name="today_eating_out_label">Ăn ngoài</string>
+    <string name="today_weight_summary">Cân nặng: %1$s / %2$s kg</string>
+    <string name="today_study_schedule_title">Lịch học gần nhất</string>
+    <string name="today_week_label">Tuần %1$d</string>
+    <string name="today_study_empty">Chưa có lịch học tuần này — chạm để mở Học tập.</string>
+    <string name="today_saving_year_summary">Tích lũy năm: %1$s · %2$d/12 đạt chuẩn</string>
+    <string name="today_year_label">Năm</string>
+    <string name="today_goals_label">Mục tiêu</string>
+    <string name="today_deadlines_title">Deadline gần</string>
+    <string name="today_deadlines_empty">Đã hoàn thành mục tiêu sắp tới.</string>
+
+    <!-- Home (12 Months) Screen -->
+    <string name="home_eyebrow">NĂM %1$d · TUẦN %2$d/%3$d</string>
+    <string name="home_title">12 Tháng</string>
+    <string name="home_time_elapsed">Thời gian năm đã trôi qua</string>
+    <string name="home_goals_completed">Mục tiêu đã hoàn thành</string>
+    <string name="home_select_month">Chọn tháng</string>
+    <string name="home_month_year">Tháng %1$d/%2$d</string>
+    <string name="home_quick_add_placeholder">Thêm nhanh mục tiêu Tháng %1$d…</string>
+    <string name="home_month_goals_title">Mục tiêu Tháng %1$d</string>
+    <string name="home_goals_done_count">%1$d/%2$d xong</string>
+    <string name="home_month_empty">Chưa có mục tiêu nào cho Tháng %1$d. Nhập ở trên để thêm nhanh.</string>
+    <string name="home_rolled_from">Chuyển từ %1$s</string>
+
+    <!-- Study Screen -->
+    <string name="study_eyebrow">TUẦN %1$d · %2$s–%3$s/%4$s</string>
+    <string name="study_title">Học tập</string>
+    <string name="study_mastered_pill">%1$d/%2$d nắm vững</string>
+    <string name="study_braindump_placeholder">Link, sách hoặc ý tưởng muốn tìm hiểu…</string>
+    <string name="study_braindump_feedback">Đã gửi vào Inbox Web — mở Web để tạo thẻ &amp; gắn Topic.</string>
+    <string name="study_schedule_title">Lịch Research Tuần %1$d</string>
+    <string name="study_schedule_sub">Theo ngày · All-day</string>
+    <string name="study_schedule_empty">Không có thẻ research nào xếp vào ngày này.</string>
+    <string name="study_output_mini_project">Đầu ra: Mini-project</string>
+    <string name="study_output_demo">Đầu ra: Buổi demo</string>
+    <string name="study_output_summary">Đầu ra: Bài tóm tắt ngắn</string>
+    <string name="study_review_title">Nhắc ôn tập nhẹ</string>
+    <string name="study_review_due_badge">%1$d đến hạn</string>
+    <string name="study_review_empty">Không có chủ đề nào đến hạn ôn tập (30/60 ngày).</string>
+    <string name="study_review_interval">Mốc %1$d ngày</string>
+    <string name="study_review_done_pill">Đã hẹn +60d</string>
+    <string name="study_review_action">Ôn xong</string>
+    <string name="study_topic_cert">Chứng chỉ</string>
+    <string name="study_topic_design">Thiết kế</string>
+    <string name="study_topic_books">Đọc sách</string>
+    <string name="study_topic_language">Ngoại ngữ</string>
+
+    <!-- Health Screen -->
+    <string name="health_eyebrow">TUẦN %1$d/%2$d · CHECK-IN NHANH</string>
+    <string name="health_title">Sức khỏe &amp; Streaks</string>
+    <string name="health_gym_card_title">Tập Gym (%1$d/3 buổi)</string>
+    <string name="health_gym_dec">-1 Sửa</string>
+    <string name="health_gym_inc">+1 Buổi Gym</string>
+    <string name="health_eating_out_card_title">Ăn ngoài (%1$d/1 lần)</string>
+    <string name="health_eating_out_over">Đã vượt quota tuần — giảm lại nếu bấm nhầm để khôi phục streak.</string>
+    <string name="health_eating_out_dec">-1 Hoàn tác</string>
+    <string name="health_eating_out_inc">+1 Ăn ngoài</string>
+    <string name="health_freeze_title">Đóng băng tuần (Nghỉ phép / Ốm)</string>
+    <string name="health_freeze_subtitle">Không làm gãy streak và không cộng thêm tuần này</string>
+    <string name="health_weight_title">Cân nặng tuần này (Mục tiêu: %1$s kg)</string>
+    <string name="health_weight_placeholder">VD: 68.2</string>
+    <string name="health_weight_save">Lưu kg</string>
+
+    <!-- Saving Screen -->
+    <string name="saving_eyebrow">THÁNG %1$s · %2$d</string>
+    <string name="saving_title">Tiết kiệm</string>
+    <string name="saving_month_end_title">Tích lũy cuối tháng</string>
+    <string name="saving_standard_target">Chuẩn %1$sM</string>
+    <string name="saving_living_cost_title">Tiền sống cố định</string>
+    <string name="saving_living_cost_sub">Cố định/tháng</string>
+    <string name="saving_living_cost_unit">tr/tháng</string>
+    <string name="saving_var_widget_title">Widget Biến động</string>
+    <string name="saving_var_month_total">%1$s tháng này</string>
+    <string name="saving_quick_coffee">Cà phê / vặt</string>
+    <string name="saving_quick_dining">Ăn ngoài</string>
+    <string name="saving_quick_misc">Phát sinh</string>
+    <string name="saving_quick_bonus">Thu thêm</string>
+    <string name="saving_note_placeholder">Ghi chú (vd: Grab, quà…)</string>
+    <string name="saving_last_entry">Gần nhất: %1$s (%2$s)</string>
+    <string name="saving_no_entries">Chưa có khoản biến động tháng này.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_eyebrow">newyearnewme · %1$d</string>
+    <string name="settings_title">Cài đặt</string>
+    <string name="settings_status_synced">Đã đồng bộ</string>
+    <string name="settings_status_saved_year">Đã lưu %1$d</string>
+    <string name="settings_status_signed_out">Đã đăng xuất</string>
+    <string name="settings_google_title">Tài khoản Google</string>
+    <string name="settings_google_linked">Đang liên kết</string>
+    <string name="settings_google_preview">Chế độ Preview</string>
+    <string name="settings_sync_now">Đồng bộ ngay</string>
+    <string name="settings_sync_notice">Đã làm mới dữ liệu &amp; cập nhật 4 Widgets.</string>
+    <string name="settings_switch_account">Đổi tài khoản</string>
+    <string name="settings_switch_preview_notice">Thêm google-services.json để liên kết Google Account thật.</string>
+    <string name="settings_appearance_title">Giao diện, Ngôn ngữ &amp; Năm mặc định</string>
+    <string name="settings_theme_dark">Nền tối</string>
+    <string name="settings_theme_light">Nền sáng</string>
+    <string name="settings_language_label">Ngôn ngữ</string>
+    <string name="settings_language_en">English (Mặc định)</string>
+    <string name="settings_language_vi">Tiếng Việt</string>
+    <string name="settings_language_system">Theo hệ thống</string>
+    <string name="settings_plan_year_label">Năm kế hoạch</string>
+    <string name="settings_reminders_title">Nhắc nhở &amp; Widget</string>
+    <string name="settings_rem_daily_title">Check-in cuối ngày</string>
+    <string name="settings_rem_daily_sub">Nhắc lúc 21:30 nếu chưa check-in</string>
+    <string name="settings_rem_review_title">Ôn tập nhẹ (30 / 60 ngày)</string>
+    <string name="settings_rem_review_sub">Đưa Topic cũ vào hàng đợi tuần</string>
+    <string name="settings_rem_var_title">Widget Biến động nhanh</string>
+    <string name="settings_rem_var_sub">Cập nhật thẳng vào Tích lũy ròng</string>
+    <string name="settings_sign_out">Đăng xuất tài khoản</string>
+
+    <!-- Glance Widgets -->
+    <string name="widget_tap_sign_in">Chạm để đăng nhập Google</string>
+    <string name="widget_health_title">Sức khỏe &amp; Streak</string>
+    <string name="widget_health_title_frozen">Sức khỏe · Đóng băng</string>
+    <string name="widget_health_gym">Gym (%1$d/%2$d)</string>
+    <string name="widget_health_eating_out">Ăn ngoài (%1$d/%2$d)</string>
+    <string name="widget_health_weight">Cân nặng: %1$s / %2$s kg</string>
+    <string name="widget_saving_to_standard">%1$d%% tới chuẩn</string>
+    <string name="widget_saving_year_footer">Năm: %1$s · %2$d/12</string>
+    <string name="widget_study_title">Học tập Tuần</string>
+    <string name="widget_study_empty">Chưa có lịch Research tuần này</string>
+    <string name="widget_study_review_due"> · %1$d ôn tập đến hạn</string>
+    <string name="widget_study_footer">Đang học: %1$d · Nắm vững: %2$d/%3$d%4$s</string>
+    <string name="widget_year_title">Năm %1$d</string>
+    <string name="widget_year_compact_progress">Năm %1$d%% · Mục tiêu %2$d%%</string>
+    <string name="widget_year_time_progress">Thời gian: %1$d%%</string>
+    <string name="widget_year_goal_progress">Mục tiêu: %1$d%% (%2$d/%3$d)</string>
+    <string name="widget_year_deadline_header">Deadline %1$s</string>
+    <string name="widget_year_all_done">Đã xong hết tháng này!</string>
+</resources>

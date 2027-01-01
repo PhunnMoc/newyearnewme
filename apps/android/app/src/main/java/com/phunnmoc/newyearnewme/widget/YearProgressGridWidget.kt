@@ -22,8 +22,11 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phunnmoc.newyearnewme.ChronicleApp
+import com.phunnmoc.newyearnewme.R
+import com.phunnmoc.newyearnewme.data.AppLocaleManager
 import com.phunnmoc.newyearnewme.data.ChronicleDeepLinks
 import com.phunnmoc.newyearnewme.data.WidgetSnapshot
+import com.phunnmoc.newyearnewme.ui.monthShortRes
 
 /**
  * F1.3: Year Progress Grid Widget (4x2, Read-Only + ↻ Reload + Deep Link)
@@ -47,19 +50,24 @@ class YearProgressGridWidget : GlanceAppWidget() {
 
 @Composable
 private fun YearProgressContent(context: Context, snapshot: WidgetSnapshot) {
+    val localized = AppLocaleManager.wrapContext(context)
     val size = LocalSize.current
     val isNarrow = size.width < 250.dp
 
     ChronicleWidgetShell(
         context = context,
-        title = "Năm ${snapshot.year}",
+        title = localized.getString(R.string.widget_year_title, snapshot.year),
         deepLinkUri = ChronicleDeepLinks.HOME,
         snapshot = snapshot,
     ) {
         if (isNarrow) {
             // Compact layout for Fold Cover (21:9)
             Text(
-                text = "Năm ${snapshot.yearTimePercent}% · Mục tiêu ${snapshot.goalCompletionPercent}%",
+                text = localized.getString(
+                    R.string.widget_year_compact_progress,
+                    snapshot.yearTimePercent,
+                    snapshot.goalCompletionPercent,
+                ),
                 style = TextStyle(color = WidgetAccentGreen, fontSize = 11.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
@@ -82,24 +90,32 @@ private fun YearProgressContent(context: Context, snapshot: WidgetSnapshot) {
                     Text(text = row2, style = TextStyle(color = WidgetAccentBlue, fontSize = 12.sp))
                     Spacer(modifier = GlanceModifier.height(6.dp))
                     Text(
-                        text = "Thời gian: ${snapshot.yearTimePercent}%",
+                        text = localized.getString(R.string.widget_year_time_progress, snapshot.yearTimePercent),
                         style = TextStyle(color = WidgetTextMuted, fontSize = 11.sp),
                     )
                     Text(
-                        text = "Mục tiêu: ${snapshot.goalCompletionPercent}% (${snapshot.completedGoals}/${snapshot.totalGoals})",
+                        text = localized.getString(
+                            R.string.widget_year_goal_progress,
+                            snapshot.goalCompletionPercent,
+                            snapshot.completedGoals,
+                            snapshot.totalGoals,
+                        ),
                         style = TextStyle(color = WidgetAccentGreen, fontSize = 11.sp, fontWeight = FontWeight.Medium),
                     )
                 }
                 Spacer(modifier = GlanceModifier.width(10.dp))
                 Column(modifier = GlanceModifier.defaultWeight()) {
                     Text(
-                        text = "Deadline T${snapshot.currentMonth}",
+                        text = localized.getString(
+                            R.string.widget_year_deadline_header,
+                            localized.getString(monthShortRes(snapshot.currentMonth)),
+                        ),
                         style = TextStyle(color = WidgetTextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold),
                     )
                     Spacer(modifier = GlanceModifier.height(4.dp))
                     if (snapshot.upcomingDeadlines.isEmpty()) {
                         Text(
-                            text = "Đã xong hết tháng này!",
+                            text = localized.getString(R.string.widget_year_all_done),
                             style = TextStyle(color = WidgetAccentGreen, fontSize = 11.sp),
                         )
                     } else {

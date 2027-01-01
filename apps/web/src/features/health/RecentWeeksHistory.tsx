@@ -7,6 +7,7 @@ import {
   History,
   Snowflake,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import {
   EATING_OUT_WEEKLY_LIMIT,
   GYM_WEEKLY_TARGET,
@@ -31,6 +32,7 @@ export function RecentWeeksHistory({
   logsByWeek,
   onSelectWeek,
 }: RecentWeeksHistoryProps) {
+  const { t } = useLocale();
   const recentWeekKeys = useMemo(() => {
     const keys: string[] = [];
     let cursor = currentWeekKey;
@@ -45,23 +47,23 @@ export function RecentWeeksHistory({
 
   return (
     <section
-      aria-label="Lịch sử 6 tuần gần nhất"
+      aria-label={t("health.historyAria")}
       className="rounded-md border border-outline-variant bg-surface-container p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <History className="h-4 w-4 text-on-surface-variant" />
           <h2 className="text-sm font-semibold text-on-surface">
-            6 tuần gần nhất
+            {t("health.historyTitle")}
           </h2>
           <span className="text-xs text-on-surface-variant">
-            · Bấm vào bất kỳ tuần nào để chỉnh sửa nhanh
+            {t("health.historyHint")}
           </span>
         </div>
 
         {isSelectedOutsideWindow && (
           <span className="tabular-metric rounded-full border border-outline-variant bg-surface-low px-2.5 py-0.5 text-[11px] font-medium text-on-surface-variant">
-            Đang sửa tuần cũ hơn: {selectedWeekKey}
+            {t("health.historyOlderBadge", { weekKey: selectedWeekKey })}
           </span>
         )}
       </div>
@@ -70,12 +72,20 @@ export function RecentWeeksHistory({
         <table className="w-full min-w-[600px] border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-outline-variant bg-surface-low text-[11px] uppercase tracking-wider text-on-surface-variant">
-              <th className="px-3.5 py-2.5 font-semibold">Tuần ISO</th>
-              <th className="px-3.5 py-2.5 font-semibold">Tập Gym</th>
-              <th className="px-3.5 py-2.5 font-semibold">Ăn ngoài</th>
-              <th className="px-3.5 py-2.5 font-semibold">Trạng thái</th>
+              <th className="px-3.5 py-2.5 font-semibold">
+                {t("health.colIsoWeek")}
+              </th>
+              <th className="px-3.5 py-2.5 font-semibold">
+                {t("health.colGym")}
+              </th>
+              <th className="px-3.5 py-2.5 font-semibold">
+                {t("health.colEatingOut")}
+              </th>
+              <th className="px-3.5 py-2.5 font-semibold">
+                {t("health.colStatus")}
+              </th>
               <th className="px-3.5 py-2.5 text-right font-semibold">
-                Cân nặng
+                {t("health.colWeight")}
               </th>
             </tr>
           </thead>
@@ -122,14 +132,16 @@ export function RecentWeeksHistory({
                         }`}
                       />
                       <span className="tabular-metric font-semibold text-on-surface">
-                        Tuần {parsed ? parsed.isoWeek : weekKey}
+                        {t("common.weekWithNumber", {
+                          week: parsed ? parsed.isoWeek : weekKey,
+                        })}
                       </span>
                       <span className="tabular-metric text-on-surface-variant">
                         ({formatWeekDateRange(weekKey)})
                       </span>
                       {isCurrent && (
                         <span className="rounded border border-outline-variant bg-surface-low px-1.5 py-0.5 text-[10px] font-semibold text-on-surface-variant">
-                          Hiện tại
+                          {t("common.current")}
                         </span>
                       )}
                     </div>
@@ -186,15 +198,15 @@ export function RecentWeeksHistory({
                     {isFrozen ? (
                       <span className="inline-flex items-center gap-1 rounded-full border border-[var(--pastel-blue-fg)]/30 bg-[var(--pastel-blue-bg)] px-2 py-0.5 font-medium text-[var(--pastel-blue-fg)]">
                         <Snowflake className="h-3 w-3" />
-                        Đóng băng
+                        {t("health.statusFrozen")}
                       </span>
                     ) : hasCheckedIn ? (
                       <span className="text-on-surface-variant">
-                        Đã xác nhận
+                        {t("health.confirmed")}
                       </span>
                     ) : (
                       <span className="text-on-surface-variant/70">
-                        Chưa xác nhận
+                        {t("health.notConfirmed")}
                       </span>
                     )}
                   </td>

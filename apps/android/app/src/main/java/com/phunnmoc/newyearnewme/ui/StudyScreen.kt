@@ -33,10 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.phunnmoc.newyearnewme.R
 import com.phunnmoc.newyearnewme.data.PlannerState
 import com.phunnmoc.newyearnewme.domain.IsoWeek
 import com.phunnmoc.newyearnewme.domain.KanbanColumn
@@ -49,10 +52,10 @@ import java.time.LocalDate
 
 /**
  * Tab 3: Aligned 1-to-1 with Stitch screen `10_android_study_body.html`:
- * - Header: Week eyebrow + Serif `Học tập` + green rounded pill `✓ X/Y nắm vững`
+ * - Header: Week eyebrow + Serif Study + green rounded pill `✓ X/Y mastered`
  * - Section 1: Single-frame Braindump -> Web Inbox
- * - Section 2: Lịch Research Tuần with full-width 7-Day Strip (Tất cả + T2..CN, no scroll) + 24dp Research Cards with 48dp circular toggle
- * - Section 3: Nhắc ôn tập nhẹ (30 / 60 ngày) 24dp Review Queue Cards
+ * - Section 2: Weekly Research Plan with full-width 7-Day Strip (All + Mon..Sun, no scroll) + 24dp Research Cards with 48dp circular toggle
+ * - Section 3: Spaced Review Queue (30 / 60 days) 24dp Review Queue Cards
  */
 @Composable
 fun StudyScreen(
@@ -67,9 +70,18 @@ fun StudyScreen(
     val weekDates = remember(weekInfo.weekKey) { IsoWeek.weekDates(weekInfo.weekKey) }
     val nowMs = remember(state.studyCards) { System.currentTimeMillis() }
 
-    val dayLabels = remember { listOf("T2", "T3", "T4", "T5", "T6", "T7", "CN") }
-    val dayChips = remember(weekDates) {
-        listOf("ALL" to "Tất cả") + dayLabels.mapIndexed { idx, label -> weekDates[idx] to label }
+    val dayLabels = listOf(
+        stringResource(R.string.day_short_mon),
+        stringResource(R.string.day_short_tue),
+        stringResource(R.string.day_short_wed),
+        stringResource(R.string.day_short_thu),
+        stringResource(R.string.day_short_fri),
+        stringResource(R.string.day_short_sat),
+        stringResource(R.string.day_short_sun),
+    )
+    val allLabel = stringResource(R.string.common_all)
+    val dayChips = remember(weekDates, dayLabels, allLabel) {
+        listOf("ALL" to allLabel) + dayLabels.mapIndexed { idx, label -> weekDates[idx] to label }
     }
     var activeDayKey by remember { mutableStateOf("ALL") }
 
@@ -80,7 +92,7 @@ fun StudyScreen(
         .filter { activeDayKey == "ALL" || it.date == activeDayKey }
         .sortedBy { it.date }
 
-    // Keep recently completed review items visible as green "Đã hẹn +60d" pills during this view
+    // Keep recently completed review items visible as green "Scheduled +60d" pills during this view
     var completedReviewIds by remember { mutableStateOf(setOf<String>()) }
     val dueReviews = state.studyCards.filter {
         ReviewQueueCalculator.isDue(it, nowMs) || it.id in completedReviewIds
@@ -102,8 +114,8 @@ fun StudyScreen(
         // Header
         item {
             ChronicleHeader(
-                eyebrow = "TUẦN ${weekInfo.isoWeek} · $startShort–$endDay/$endMonth",
-                title = "Học tập",
+                eyebrow = stringResource(R.string.study_eyebrow, weekInfo.isoWeek, startShort, endDay, endMonth),
+                title = stringResource(R.string.study_title),
                 trailing = {
                     Row(
                         modifier = Modifier
@@ -120,7 +132,7 @@ fun StudyScreen(
                             modifier = Modifier.size(15.dp),
                         )
                         Text(
-                            text = "$masteredCount/${state.studyCards.size} nắm vững",
+                            text = stringResource(R.string.study_mastered_pill, masteredCount, state.studyCards.size),
                             style = ChronicleType.MonoSm,
                             color = palette.pastelGreenFg,
                         )
@@ -129,7 +141,7 @@ fun StudyScreen(
             )
         }
 
-        // Section 1: Quăng nhanh Braindump -> Web Inbox
+        // Section 1: Quick Braindump -> Web Inbox
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -137,8 +149,16 @@ fun StudyScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Quăng nhanh Braindump", style = ChronicleType.TitleMd, color = palette.onSurface)
-                    Text("Gửi → Web Inbox", style = ChronicleType.MonoSm, color = palette.pastelBlueFg)
+                    Text(
+                        text = stringResource(R.string.today_braindump_title),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.today_braindump_dest),
+                        style = ChronicleType.MonoSm,
+                        color = palette.pastelBlueFg,
+                    )
                 }
                 BraindumpBox(
                     value = braindumpInput,
@@ -146,7 +166,7 @@ fun StudyScreen(
                         braindumpInput = it
                         sentFeedback = false
                     },
-                    placeholder = "Link, sách hoặc ý tưởng muốn tìm hiểu...",
+                    placeholder = stringResource(R.string.study_braindump_placeholder),
                     onSubmit = {
                         if (braindumpInput.isNotBlank()) {
                             onSubmitBraindump(braindumpInput)
@@ -155,12 +175,12 @@ fun StudyScreen(
                         }
                     },
                     sentFeedback = sentFeedback,
-                    feedbackText = "Đã gửi vào Inbox Web — mở Web để tạo thẻ & gắn Topic.",
+                    feedbackText = stringResource(R.string.study_braindump_feedback),
                 )
             }
         }
 
-        // Section 2: Lịch Research Tuần Này + Full-width 7-Day Strip (NO horizontal scroll)
+        // Section 2: Weekly Research Plan + Full-width 7-Day Strip (NO horizontal scroll)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
@@ -169,12 +189,12 @@ fun StudyScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Lịch Research Tuần ${weekInfo.isoWeek}",
+                        text = stringResource(R.string.study_schedule_title, weekInfo.isoWeek),
                         style = ChronicleType.TitleMd,
                         color = palette.onSurface,
                     )
                     Text(
-                        text = "Theo ngày · All-day",
+                        text = stringResource(R.string.study_schedule_sub),
                         style = ChronicleType.MonoSm,
                         color = palette.onSurfaceVariant,
                     )
@@ -218,7 +238,7 @@ fun StudyScreen(
             item {
                 ChronicleCard(containerColor = palette.surfaceLow) {
                     Text(
-                        text = "Không có thẻ research nào xếp vào ngày này.",
+                        text = stringResource(R.string.study_schedule_empty),
                         style = ChronicleType.BodySm,
                         color = palette.onSurfaceVariant,
                     )
@@ -227,18 +247,20 @@ fun StudyScreen(
         } else {
             items(weekSessions, key = { it.id }) { session ->
                 val card = cardsById[session.cardId]
-                val (topicLabel, topicBg, topicFg) = resolveTopicStyle(
+                val (topicLabelRes, topicBg, topicFg) = resolveTopicStyle(
                     folderId = card?.folderId,
                     colorSnapshot = session.folderColorSnapshot,
                     palette = palette,
                 )
                 val dayIndex = weekDates.indexOf(session.date)
                 val dayLabel = if (dayIndex in dayLabels.indices) dayLabels[dayIndex] else session.date.takeLast(5)
-                val outputLabel = when (card?.outputType) {
-                    StudyOutputType.MINI_PROJECT -> "Đầu ra: Mini-project"
-                    StudyOutputType.DEMO -> "Đầu ra: Buổi demo"
-                    else -> "Đầu ra: Bài tóm tắt ngắn"
-                }
+                val outputLabel = stringResource(
+                    when (card?.outputType) {
+                        StudyOutputType.MINI_PROJECT -> R.string.study_output_mini_project
+                        StudyOutputType.DEMO -> R.string.study_output_demo
+                        else -> R.string.study_output_summary
+                    }
+                )
 
                 ChronicleCard(
                     onClick = { onToggleSession(session.id) },
@@ -264,7 +286,7 @@ fun StudyScreen(
                                         .padding(horizontal = 8.dp, vertical = 2.dp),
                                 ) {
                                     Text(
-                                        text = topicLabel,
+                                        text = stringResource(topicLabelRes),
                                         style = ChronicleType.LabelSm.copy(fontSize = 11.sp),
                                         color = topicFg,
                                     )
@@ -309,7 +331,7 @@ fun StudyScreen(
                             if (session.isCompleted) {
                                 Icon(
                                     imageVector = Icons.Outlined.Check,
-                                    contentDescription = "Đã hoàn thành",
+                                    contentDescription = stringResource(R.string.common_completed),
                                     tint = palette.pastelGreenFg,
                                     modifier = Modifier.size(22.dp),
                                 )
@@ -320,14 +342,18 @@ fun StudyScreen(
             }
         }
 
-        // Section 3: Nhắc ôn tập nhẹ (30 / 60 ngày)
+        // Section 3: Spaced Review Queue (30 / 60 days)
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Nhắc ôn tập nhẹ", style = ChronicleType.TitleMd, color = palette.onSurface)
+                Text(
+                    text = stringResource(R.string.study_review_title),
+                    style = ChronicleType.TitleMd,
+                    color = palette.onSurface,
+                )
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
@@ -335,7 +361,7 @@ fun StudyScreen(
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 ) {
                     Text(
-                        text = "$remainingDueCount đến hạn",
+                        text = stringResource(R.string.study_review_due_badge, remainingDueCount),
                         style = ChronicleType.MonoSm,
                         color = palette.pastelAmberFg,
                     )
@@ -347,7 +373,7 @@ fun StudyScreen(
             item {
                 ChronicleCard(containerColor = palette.surfaceLow) {
                     Text(
-                        text = "Không có chủ đề nào đến hạn ôn tập (30/60 ngày).",
+                        text = stringResource(R.string.study_review_empty),
                         style = ChronicleType.BodySm,
                         color = palette.onSurfaceVariant,
                     )
@@ -376,7 +402,7 @@ fun StudyScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "Mốc ${card.reviewIntervalDays ?: 30} ngày",
+                                text = stringResource(R.string.study_review_interval, card.reviewIntervalDays ?: 30),
                                 style = ChronicleType.MonoSm,
                                 color = palette.onSurfaceVariant,
                             )
@@ -400,7 +426,10 @@ fun StudyScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = if (isReviewedNow) "Đã hẹn +60d" else "Ôn xong",
+                                text = stringResource(
+                                    if (isReviewedNow) R.string.study_review_done_pill
+                                    else R.string.study_review_action
+                                ),
                                 style = if (isReviewedNow) ChronicleType.MonoSm else ChronicleType.LabelSm,
                                 color = if (isReviewedNow) palette.pastelGreenFg else palette.onSurface,
                             )
@@ -412,17 +441,23 @@ fun StudyScreen(
     }
 }
 
+private data class TopicStyle(
+    @StringRes val labelRes: Int,
+    val bg: Color,
+    val fg: Color,
+)
+
 private fun resolveTopicStyle(
     folderId: String?,
     colorSnapshot: String,
     palette: ChroniclePalette,
-): Triple<String, Color, Color> = when {
+): TopicStyle = when {
     folderId == "f-cert" || colorSnapshot == "amber" ->
-        Triple("Chứng chỉ", palette.pastelAmberBg, palette.pastelAmberFg)
+        TopicStyle(R.string.study_topic_cert, palette.pastelAmberBg, palette.pastelAmberFg)
     folderId == "f-design" || colorSnapshot == "purple" ->
-        Triple("Thiết kế", palette.pastelPurpleBg, palette.pastelPurpleFg)
+        TopicStyle(R.string.study_topic_design, palette.pastelPurpleBg, palette.pastelPurpleFg)
     folderId == "f-books" || colorSnapshot == "green" ->
-        Triple("Đọc sách", palette.pastelGreenBg, palette.pastelGreenFg)
+        TopicStyle(R.string.study_topic_books, palette.pastelGreenBg, palette.pastelGreenFg)
     else ->
-        Triple("Ngoại ngữ", palette.pastelBlueBg, palette.pastelBlueFg)
+        TopicStyle(R.string.study_topic_language, palette.pastelBlueBg, palette.pastelBlueFg)
 }

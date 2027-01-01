@@ -2,27 +2,29 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Trash2, X } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
+import { formatMonthName, formatMonthShort, type TranslationKey } from "@/i18n";
 import type { GoalCategory, GoalStatus, YearlyGoal } from "@/types/domain";
 import type { GoalInput } from "./useHomeData";
 
 export const GOAL_CATEGORIES: Array<{
   value: GoalCategory;
-  label: string;
+  labelKey: TranslationKey;
   dotClass: string;
 }> = [
-  { value: "study", label: "Học tập", dotClass: "bg-cat-study" },
-  { value: "health", label: "Sức khỏe", dotClass: "bg-cat-health" },
-  { value: "saving", label: "Tiết kiệm", dotClass: "bg-cat-saving" },
-  { value: "other", label: "Khác", dotClass: "bg-cat-other" },
+  { value: "study", labelKey: "category.study", dotClass: "bg-cat-study" },
+  { value: "health", labelKey: "category.health", dotClass: "bg-cat-health" },
+  { value: "saving", labelKey: "category.saving", dotClass: "bg-cat-saving" },
+  { value: "other", labelKey: "category.other", dotClass: "bg-cat-other" },
 ];
 
 export const GOAL_STATUSES: Array<{
   value: GoalStatus;
-  label: string;
+  labelKey: TranslationKey;
 }> = [
-  { value: "todo", label: "Chưa bắt đầu" },
-  { value: "in_progress", label: "Đang chạy" },
-  { value: "done", label: "Hoàn thành" },
+  { value: "todo", labelKey: "goalModal.statusTodo" },
+  { value: "in_progress", labelKey: "goalModal.statusInProgress" },
+  { value: "done", labelKey: "goalModal.statusDone" },
 ];
 
 interface GoalModalProps {
@@ -42,6 +44,7 @@ export function GoalModal({
   onSubmit,
   onDelete,
 }: GoalModalProps) {
+  const { locale, t } = useLocale();
   const [title, setTitle] = useState(editingGoal?.title ?? "");
   const [month, setMonth] = useState(editingGoal?.month ?? defaultMonth);
   const [category, setCategory] = useState<GoalCategory>(
@@ -65,11 +68,11 @@ export function GoalModal({
     e.preventDefault();
     const trimmed = title.trim();
     if (!trimmed) {
-      setError("Vui lòng nhập tiêu đề mục tiêu.");
+      setError(t("goalModal.errEmptyTitle"));
       return;
     }
     if (trimmed.length > 200) {
-      setError("Tiêu đề tối đa 200 ký tự.");
+      setError(t("goalModal.errMaxTitle"));
       return;
     }
 
@@ -85,7 +88,7 @@ export function GoalModal({
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Không thể lưu mục tiêu."
+        err instanceof Error ? err.message : t("goalModal.errSave")
       );
     } finally {
       setSubmitting(false);
@@ -100,7 +103,7 @@ export function GoalModal({
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Không thể xóa mục tiêu."
+        err instanceof Error ? err.message : t("goalModal.errDelete")
       );
     } finally {
       setSubmitting(false);
@@ -124,19 +127,21 @@ export function GoalModal({
               id="goal-modal-title"
               className="font-editorial text-xl font-semibold text-on-surface"
             >
-              {editingGoal ? "Chỉnh sửa mục tiêu" : "Thêm mục tiêu mới"}
+              {editingGoal ? t("goalModal.editTitle") : t("goalModal.addTitle")}
             </h2>
             <p className="mt-0.5 text-xs text-on-surface-variant">
-              Kế hoạch Năm <span className="tabular-metric">{year}</span>
+              {t("goalModal.planYear", { year })}
               {editingGoal?.rolledFromMonth
-                ? ` · Dời từ T${editingGoal.rolledFromMonth}`
+                ? t("goalModal.rolledFrom", {
+                    month: formatMonthShort(locale, editingGoal.rolledFromMonth),
+                  })
                 : ""}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("common.close")}
             className="rounded border border-outline-variant bg-surface-container p-1.5 text-on-surface-variant hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -156,7 +161,7 @@ export function GoalModal({
           {/* Title */}
           <label className="block space-y-1.5">
             <span className="text-xs font-semibold text-on-surface-variant">
-              Tên mục tiêu / Deadline
+              {t("goalModal.titleLabel")}
             </span>
             <input
               type="text"
@@ -164,7 +169,7 @@ export function GoalModal({
               maxLength={200}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="VD: Hoàn thành System Design: Caching"
+              placeholder={t("goalModal.titlePlaceholder")}
               className="w-full rounded border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
             />
           </label>
@@ -172,7 +177,7 @@ export function GoalModal({
           {/* Month */}
           <label className="block space-y-1.5">
             <span className="text-xs font-semibold text-on-surface-variant">
-              Tháng thực hiện
+              {t("goalModal.monthLabel")}
             </span>
             <select
               value={month}
@@ -183,7 +188,7 @@ export function GoalModal({
                 const m = idx + 1;
                 return (
                   <option key={m} value={m}>
-                    Tháng {m} / {year}
+                    {formatMonthName(locale, m)} / {year}
                   </option>
                 );
               })}
@@ -193,7 +198,7 @@ export function GoalModal({
           {/* Category */}
           <div className="space-y-1.5">
             <span className="block text-xs font-semibold text-on-surface-variant">
-              Phân loại
+              {t("goalModal.categoryLabel")}
             </span>
             <div className="grid grid-cols-2 gap-2">
               {GOAL_CATEGORIES.map((item) => {
@@ -210,7 +215,7 @@ export function GoalModal({
                     }`}
                   >
                     <span className={`h-2.5 w-2.5 rounded-full ${item.dotClass}`} />
-                    <span>{item.label}</span>
+                    <span>{t(item.labelKey)}</span>
                   </button>
                 );
               })}
@@ -220,7 +225,7 @@ export function GoalModal({
           {/* Status */}
           <div className="space-y-1.5">
             <span className="block text-xs font-semibold text-on-surface-variant">
-              Trạng thái
+              {t("goalModal.statusLabel")}
             </span>
             <div className="grid grid-cols-3 gap-2">
               {GOAL_STATUSES.map((item) => {
@@ -236,7 +241,7 @@ export function GoalModal({
                         : "border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface"
                     }`}
                   >
-                    {item.label}
+                    {t(item.labelKey)}
                   </button>
                 );
               })}
@@ -253,7 +258,7 @@ export function GoalModal({
                 className="inline-flex items-center gap-1.5 rounded border border-error/40 bg-error-container/60 px-3 py-1.5 text-xs font-medium text-on-error-container hover:bg-error-container cursor-pointer disabled:opacity-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Xóa
+                {t("common.delete")}
               </button>
             ) : (
               <span />
@@ -266,7 +271,7 @@ export function GoalModal({
                 disabled={submitting}
                 className="rounded border border-outline-variant bg-surface-container px-3.5 py-1.5 text-xs font-medium text-on-surface-variant hover:text-on-surface cursor-pointer"
               >
-                Hủy
+                {t("common.cancel")}
               </button>
               <button
                 type="submit"
@@ -274,10 +279,10 @@ export function GoalModal({
                 className="rounded bg-primary px-4 py-1.5 text-xs font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {submitting
-                  ? "Đang lưu..."
+                  ? t("common.saving")
                   : editingGoal
-                    ? "Cập nhật"
-                    : "Thêm mục tiêu"}
+                    ? t("goalModal.update")
+                    : t("goalModal.create")}
               </button>
             </div>
           </div>

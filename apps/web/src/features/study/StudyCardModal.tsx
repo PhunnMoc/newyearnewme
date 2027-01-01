@@ -11,6 +11,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
+import { formatDateShort, formatMonthShort } from "@/i18n";
 import { toDate } from "@/lib/domain";
 import type {
   KanbanColumn,
@@ -22,7 +24,6 @@ import type {
   YearlyGoal,
 } from "@/types/domain";
 import {
-  formatDateDdMmYyyy,
   ISO_WEEK_REGEX,
   KANBAN_COLUMNS,
   OUTPUT_TYPE_META,
@@ -58,6 +59,7 @@ export function StudyCardModal({
   onDelete,
   onClose,
 }: StudyCardModalProps) {
+  const { locale, t } = useLocale();
   const [title, setTitle] = useState(card?.title ?? "");
   const [folderId, setFolderId] = useState(
     card?.folderId ?? defaultFolderId ?? folders[0]?.id ?? ""
@@ -91,7 +93,7 @@ export function StudyCardModal({
     const text = newCheckText.trim();
     if (!text) return;
     if (checklist.length >= 100) {
-      setError("Tối đa 100 mục trong Micro-checklist.");
+      setError(t("studyCard.errMaxChecklist"));
       return;
     }
     const id =
@@ -118,7 +120,7 @@ export function StudyCardModal({
     const rawUrl = newLinkUrl.trim();
     if (!rawUrl) return;
     if (links.length >= 50) {
-      setError("Tối đa 50 link tài liệu.");
+      setError(t("studyCard.errMaxLinks"));
       return;
     }
     const normalizedUrl = /^https?:\/\//i.test(rawUrl)
@@ -138,22 +140,20 @@ export function StudyCardModal({
     e.preventDefault();
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      setError("Vui lòng nhập tên thẻ học tập.");
+      setError(t("studyCard.errEmptyTitle"));
       return;
     }
     if (!folderId) {
-      setError("Vui lòng chọn Chủ đề/Folder.");
+      setError(t("studyCard.errNoFolder"));
       return;
     }
     const cleanWeek = targetWeekKey.trim();
     if (cleanWeek && !ISO_WEEK_REGEX.test(cleanWeek)) {
-      setError("Tuần dự kiến phải đúng định dạng YYYY-Www (VD: 2026-W23).");
+      setError(t("studyCard.errInvalidWeek"));
       return;
     }
     if (column === "mastered" && !outputNote.trim()) {
-      setError(
-        "Cột Đã nắm vững yêu cầu nhập mô tả hoặc link sản phẩm đầu ra (outputNote)."
-      );
+      setError(t("studyCard.errMasteredOutput"));
       return;
     }
 
@@ -193,7 +193,7 @@ export function StudyCardModal({
       );
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể lưu thẻ.");
+      setError(err instanceof Error ? err.message : t("studyCard.errSave"));
       setSubmitting(false);
     }
   };
@@ -205,7 +205,7 @@ export function StudyCardModal({
       await onDelete(card.id);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể xoá thẻ.");
+      setError(err instanceof Error ? err.message : t("studyCard.errDelete"));
       setSubmitting(false);
     }
   };
@@ -229,12 +229,12 @@ export function StudyCardModal({
             id="study-card-modal-title"
             className="font-editorial text-xl font-semibold text-on-surface"
           >
-            {card ? "Chi tiết thẻ học tập" : "Thêm thẻ học tập"}
+            {card ? t("studyCard.editTitle") : t("studyCard.addTitle")}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("common.close")}
             className="rounded p-1 text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -252,7 +252,7 @@ export function StudyCardModal({
               htmlFor="card-title"
               className="block text-xs font-semibold text-on-surface"
             >
-              Tên mục tiêu học tập <span className="text-error">*</span>
+              {t("studyCard.titleLabel")} <span className="text-error">*</span>
             </label>
             <input
               id="card-title"
@@ -260,7 +260,7 @@ export function StudyCardModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={200}
-              placeholder="VD: System Design — Caching & CDN"
+              placeholder={t("studyCard.titlePlaceholder")}
               className="mt-1.5 w-full rounded border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
               autoFocus
             />
@@ -273,7 +273,7 @@ export function StudyCardModal({
                 htmlFor="card-folder"
                 className="block text-xs font-semibold text-on-surface"
               >
-                Chủ đề / Folder <span className="text-error">*</span>
+                {t("studyCard.folderLabel")} <span className="text-error">*</span>
               </label>
               <select
                 id="card-folder"
@@ -294,7 +294,7 @@ export function StudyCardModal({
                 htmlFor="card-column"
                 className="block text-xs font-semibold text-on-surface"
               >
-                Cột Kanban
+                {t("studyCard.columnLabel")}
               </label>
               <select
                 id="card-column"
@@ -304,7 +304,7 @@ export function StudyCardModal({
               >
                 {KANBAN_COLUMNS.map((col) => (
                   <option key={col.id} value={col.id}>
-                    {col.label}
+                    {t(col.labelKey)}
                   </option>
                 ))}
               </select>
@@ -318,7 +318,7 @@ export function StudyCardModal({
                 htmlFor="card-minutes"
                 className="block text-xs font-semibold text-on-surface"
               >
-                Thời lượng dự kiến (phút)
+                {t("studyCard.minutesLabel")}
               </label>
               <div className="mt-1.5 flex items-center gap-2">
                 <input
@@ -343,7 +343,7 @@ export function StudyCardModal({
                           : "border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline"
                       }`}
                     >
-                      {preset}p
+                      {t("study.minutesShort", { minutes: preset })}
                     </button>
                   ))}
                 </div>
@@ -356,7 +356,7 @@ export function StudyCardModal({
                   htmlFor="card-week"
                   className="block text-xs font-semibold text-on-surface"
                 >
-                  Tuần học dự kiến (ISO)
+                  {t("studyCard.weekLabel")}
                 </label>
                 {currentWeekKey && (
                   <button
@@ -364,7 +364,7 @@ export function StudyCardModal({
                     onClick={() => setTargetWeekKey(currentWeekKey)}
                     className="tabular-metric text-[11px] text-on-surface-variant hover:text-on-surface underline cursor-pointer"
                   >
-                    Tuần này ({currentWeekKey})
+                    {t("studyCard.thisWeek", { week: currentWeekKey })}
                   </button>
                 )}
               </div>
@@ -373,7 +373,7 @@ export function StudyCardModal({
                 type="text"
                 value={targetWeekKey}
                 onChange={(e) => setTargetWeekKey(e.target.value)}
-                placeholder="VD: 2026-W23"
+                placeholder={t("studyCard.weekPlaceholder")}
                 className="tabular-metric mt-1.5 w-full rounded border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
               />
             </div>
@@ -386,7 +386,7 @@ export function StudyCardModal({
               className="flex items-center gap-1.5 text-xs font-semibold text-on-surface"
             >
               <Pin className="h-3.5 w-3.5" />
-              Ghim lên Mục tiêu Home (Năm {year})
+              {t("studyCard.pinGoalLabel", { year })}
             </label>
             <select
               id="card-pin-goal"
@@ -394,17 +394,20 @@ export function StudyCardModal({
               onChange={(e) => setPinnedGoalId(e.target.value)}
               className="mt-1.5 w-full rounded border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface focus:border-outline focus:outline-none"
             >
-              <option value="">Không ghim</option>
+              <option value="">{t("studyCard.noPin")}</option>
               {yearGoals.map((g) => (
                 <option key={g.id} value={g.id}>
-                  T{g.month} · {g.title}{" "}
-                  {g.status === "done" ? "(Đã xong)" : ""}
+                  {formatMonthShort(locale, g.month)} · {g.title}{" "}
+                  {g.status === "done" ? t("studyCard.goalDoneTag") : ""}
                 </option>
               ))}
             </select>
             <p className="mt-1 text-[11px] text-outline">
-              Khi thẻ chuyển sang <strong>Đã nắm vững</strong>, mục tiêu được
-              ghim trên Home sẽ tự động đánh dấu <strong>Hoàn thành</strong>.
+              {t("studyCard.pinHintPrefix")}
+              <strong>{t("study.col.mastered")}</strong>
+              {t("studyCard.pinHintMiddle")}
+              <strong>{t("goalModal.statusDone")}</strong>
+              {t("studyCard.pinHintSuffix")}
             </p>
           </div>
 
@@ -449,7 +452,7 @@ export function StudyCardModal({
                     <button
                       type="button"
                       onClick={() => handleRemoveChecklistItem(item.id)}
-                      aria-label="Xoá mục checklist"
+                      aria-label={t("studyCard.removeChecklistAria")}
                       className="rounded p-0.5 text-outline hover:text-on-surface cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -470,7 +473,7 @@ export function StudyCardModal({
                     handleAddChecklistItem();
                   }
                 }}
-                placeholder="Thêm bước nhỏ (VD: Đọc chương 2, làm lab...)"
+                placeholder={t("studyCard.checklistPlaceholder")}
                 className="flex-1 rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
               />
               <button
@@ -480,7 +483,7 @@ export function StudyCardModal({
                 className="inline-flex items-center gap-1 rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-high disabled:opacity-40 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Thêm
+                {t("common.add")}
               </button>
             </div>
           </div>
@@ -490,7 +493,7 @@ export function StudyCardModal({
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-xs font-semibold text-on-surface">
                 <Link2 className="h-3.5 w-3.5" />
-                Tài liệu & Đường dẫn
+                {t("studyCard.linksTitle")}
               </span>
               <span className="tabular-metric text-[11px] text-on-surface-variant">
                 {links.length}
@@ -516,7 +519,7 @@ export function StudyCardModal({
                     <button
                       type="button"
                       onClick={() => handleRemoveLink(idx)}
-                      aria-label="Xoá liên kết"
+                      aria-label={t("studyCard.removeLinkAria")}
                       className="rounded p-0.5 text-outline hover:text-on-surface cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -531,7 +534,7 @@ export function StudyCardModal({
                 type="text"
                 value={newLinkTitle}
                 onChange={(e) => setNewLinkTitle(e.target.value)}
-                placeholder="Tên tài liệu"
+                placeholder={t("studyCard.linkTitlePlaceholder")}
                 className="rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
               />
               <input
@@ -554,7 +557,7 @@ export function StudyCardModal({
                 className="inline-flex items-center justify-center gap-1 rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-high disabled:opacity-40 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Thêm
+                {t("common.add")}
               </button>
             </div>
           </div>
@@ -563,7 +566,7 @@ export function StudyCardModal({
           <div className="space-y-3">
             <div>
               <label className="block text-xs font-semibold text-on-surface">
-                Loại sản phẩm đầu ra
+                {t("studyCard.outputTypeLabel")}
               </label>
               <div className="mt-1.5 grid grid-cols-3 gap-2">
                 {OUTPUT_TYPES.map((type) => {
@@ -579,7 +582,7 @@ export function StudyCardModal({
                           : "border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline"
                       }`}
                     >
-                      {OUTPUT_TYPE_META[type].label}
+                      {t(OUTPUT_TYPE_META[type].labelKey)}
                     </button>
                   );
                 })}
@@ -591,9 +594,11 @@ export function StudyCardModal({
                 htmlFor="card-output-note"
                 className="block text-xs font-semibold text-on-surface"
               >
-                Ghi chú / Link sản phẩm đầu ra{" "}
+                {t("studyCard.outputNoteLabel")}{" "}
                 {column === "mastered" && (
-                  <span className="text-error">* (bắt buộc khi Đã nắm vững)</span>
+                  <span className="text-error">
+                    {t("studyCard.outputRequiredHint")}
+                  </span>
                 )}
               </label>
               <textarea
@@ -602,7 +607,7 @@ export function StudyCardModal({
                 value={outputNote}
                 onChange={(e) => setOutputNote(e.target.value)}
                 maxLength={10000}
-                placeholder={OUTPUT_TYPE_META[outputType].placeholder}
+                placeholder={t(OUTPUT_TYPE_META[outputType].placeholderKey)}
                 className="mt-1.5 w-full rounded border border-outline-variant bg-surface-low px-3 py-2 text-sm text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
               />
             </div>
@@ -613,9 +618,15 @@ export function StudyCardModal({
                 style={PASTEL_STYLES.green.badgeStyle}
               >
                 <span>
-                  Chu kỳ ôn tập: {card.reviewIntervalDays ?? 30} ngày
+                  {t("studyCard.reviewCycle", {
+                    days: card.reviewIntervalDays ?? 30,
+                  })}
                 </span>
-                <span>Ôn kế tiếp: {formatDateDdMmYyyy(nextReviewDate)}</span>
+                <span>
+                  {t("studyCard.nextReview", {
+                    date: formatDateShort(locale, nextReviewDate),
+                  })}
+                </span>
               </div>
             )}
           </div>
@@ -639,14 +650,14 @@ export function StudyCardModal({
                         onClick={handleDelete}
                         className="rounded bg-error px-3 py-1.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-40"
                       >
-                        Xác nhận xoá
+                        {t("studyCard.confirmDelete")}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDelete(false)}
                         className="text-xs text-on-surface-variant hover:text-on-surface cursor-pointer"
                       >
-                        Huỷ
+                        {t("common.cancel")}
                       </button>
                     </div>
                   ) : (
@@ -656,7 +667,7 @@ export function StudyCardModal({
                       className="inline-flex items-center gap-1 rounded border border-outline-variant px-2.5 py-1.5 text-xs font-medium text-error hover:bg-error-container/30 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                      Xoá thẻ
+                      {t("studyCard.deleteCard")}
                     </button>
                   )}
                 </>
@@ -669,7 +680,7 @@ export function StudyCardModal({
                 onClick={onClose}
                 className="rounded border border-outline-variant px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
               >
-                Huỷ
+                {t("common.cancel")}
               </button>
               <button
                 type="submit"
@@ -677,10 +688,10 @@ export function StudyCardModal({
                 className="rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 disabled:opacity-40 cursor-pointer"
               >
                 {submitting
-                  ? "Đang lưu..."
+                  ? t("common.saving")
                   : card
-                  ? "Lưu thay đổi"
-                  : "Tạo thẻ"}
+                  ? t("studyCard.saveChanges")
+                  : t("studyCard.createCard")}
               </button>
             </div>
           </div>

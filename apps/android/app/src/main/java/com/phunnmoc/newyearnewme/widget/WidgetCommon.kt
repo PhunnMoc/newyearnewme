@@ -34,6 +34,8 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.phunnmoc.newyearnewme.ChronicleApp
 import com.phunnmoc.newyearnewme.MainActivity
+import com.phunnmoc.newyearnewme.R
+import com.phunnmoc.newyearnewme.data.AppLocaleManager
 import com.phunnmoc.newyearnewme.data.WidgetSnapshot
 
 val WidgetBg = ColorProvider(Color(0xFF1F1F1F))
@@ -90,6 +92,7 @@ fun ChronicleWidgetShell(
     snapshot: WidgetSnapshot,
     content: @Composable () -> Unit,
 ) {
+    val localizedContext = AppLocaleManager.wrapContext(context)
     GlanceTheme {
         Column(
             modifier = GlanceModifier
@@ -145,7 +148,7 @@ fun ChronicleWidgetShell(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Chạm để đăng nhập Google",
+                        text = localizedContext.getString(R.string.widget_tap_sign_in),
                         style = TextStyle(color = WidgetTextMuted, fontSize = 12.sp),
                     )
                 }

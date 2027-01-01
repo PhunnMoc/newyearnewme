@@ -9,6 +9,7 @@ import {
   RotateCcw,
   Snowflake,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useYear } from "@/contexts/YearContext";
 import { useUserSettings } from "@/features/settings/useUserSettings";
 import {
@@ -28,6 +29,7 @@ import { WeightChartCard } from "./WeightChartCard";
 
 export function HealthView() {
   const { year } = useYear();
+  const { t } = useLocale();
   const { settings } = useUserSettings();
   const {
     logs,
@@ -97,7 +99,7 @@ export function HealthView() {
     setActionError(null);
     const res = await upsertWeekLog(activeWeekKey, updater);
     if (!res.ok) {
-      setActionError(res.error ?? "Không thể cập nhật dữ liệu tuần này.");
+      setActionError(res.error ?? t("health.errUpdate"));
     }
     return res;
   };
@@ -161,20 +163,19 @@ export function HealthView() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="tabular-metric text-xs uppercase tracking-widest text-on-surface-variant">
-              Sức khỏe · Tuần ISO (T2 → CN)
+              {t("health.eyebrow")}
             </p>
             <h1 className="font-editorial mt-1 text-3xl font-semibold tracking-tight text-on-surface">
-              Sức khỏe & Streaks
+              {t("health.title")}
             </h1>
             <p className="mt-1 text-sm text-on-surface-variant">
-              Giữ kỷ luật Gym 3 buổi/tuần, giới hạn ăn ngoài ≤ 1 lần/tuần và
-              theo dõi xu hướng cân nặng năm {year}.
+              {t("health.subtitle", { year })}
             </p>
           </div>
 
           {isPreviewMode && (
             <span className="rounded-full border border-outline-variant bg-surface-container px-3 py-1 text-xs font-medium text-on-surface-variant">
-              Local Preview
+              {t("common.localPreview")}
             </span>
           )}
         </div>
@@ -186,17 +187,17 @@ export function HealthView() {
             <button
               type="button"
               onClick={handlePrevWeek}
-              aria-label="Tuần trước"
+              aria-label={t("health.prevWeek")}
               className="inline-flex h-9 items-center gap-1 rounded border border-outline-variant bg-surface-low px-2.5 text-xs font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-high cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
-              Tuần trước
+              {t("health.prevWeek")}
             </button>
 
             <div className="flex items-center gap-2 rounded border border-outline-variant bg-surface-low px-3 py-1.5">
               <Calendar className="h-3.5 w-3.5 text-on-surface-variant" />
               <span className="tabular-metric text-xs font-semibold text-on-surface">
-                Tuần {activeParsed.isoWeek}
+                {t("common.weekWithNumber", { week: activeParsed.isoWeek })}
                 {activeParsed.isoYear !== year
                   ? `/${activeParsed.isoYear}`
                   : ""}{" "}
@@ -204,11 +205,11 @@ export function HealthView() {
               </span>
               {isCurrentWeek ? (
                 <span className="rounded-full border border-cat-health/40 bg-[var(--pastel-green-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pastel-green-fg)]">
-                  Tuần hiện tại
+                  {t("health.currentWeek")}
                 </span>
               ) : (
                 <span className="rounded-full border border-cat-saving/40 bg-[var(--pastel-amber-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--pastel-amber-fg)]">
-                  Đang sửa tuần cũ
+                  {t("health.editingPastWeek")}
                 </span>
               )}
             </div>
@@ -218,10 +219,10 @@ export function HealthView() {
                 <button
                   type="button"
                   onClick={handleNextWeek}
-                  aria-label="Tuần sau"
+                  aria-label={t("health.nextWeek")}
                   className="inline-flex h-9 items-center gap-1 rounded border border-outline-variant bg-surface-low px-2.5 text-xs font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-high cursor-pointer"
                 >
-                  Tuần sau
+                  {t("health.nextWeek")}
                   <ChevronRight className="h-4 w-4" />
                 </button>
                 <button
@@ -230,17 +231,17 @@ export function HealthView() {
                   className="inline-flex h-9 items-center gap-1.5 rounded border border-outline-variant bg-surface-high px-2.5 text-xs font-semibold text-on-surface transition-colors duration-150 hover:opacity-90 cursor-pointer"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
-                  Tuần hiện tại
+                  {t("health.currentWeek")}
                 </button>
               </>
             ) : (
               <button
                 type="button"
                 disabled
-                aria-label="Đang ở tuần hiện tại"
+                aria-label={t("health.atCurrentWeekAria")}
                 className="inline-flex h-9 items-center gap-1 rounded border border-outline-variant bg-surface-low px-2.5 text-xs font-semibold text-on-surface-variant opacity-45 cursor-not-allowed"
               >
-                Tuần hiện tại
+                {t("health.currentWeek")}
                 <ChevronRight className="h-4 w-4" />
               </button>
             )}
@@ -260,11 +261,11 @@ export function HealthView() {
             >
               <Snowflake className="h-3.5 w-3.5" />
               {activeLog.isFrozen
-                ? "Đã đóng băng tuần (Nghỉ phép / Ốm)"
-                : "Đóng băng tuần (Nghỉ phép / Ốm)"}
+                ? t("health.frozenActive")
+                : t("health.freezeWeek")}
             </button>
             <span className="text-[11px] text-on-surface-variant">
-              Không làm gãy streak và không cộng thêm.
+              {t("health.freezeHint")}
             </span>
           </div>
         </div>

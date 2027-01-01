@@ -13,6 +13,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.phunnmoc.newyearnewme.R
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -26,7 +27,7 @@ object GoogleAuthHelper {
         val webClientId = resolveWebClientId(activityContext)
             ?: return Result.failure(
                 IllegalStateException(
-                    "Thiếu default_web_client_id trong google-services.json. Hãy kiểm tra cấu hình Firebase Android."
+                    activityContext.getString(R.string.auth_err_missing_client_id)
                 )
             )
 
@@ -56,22 +57,33 @@ object GoogleAuthHelper {
                 auth.signInWithCredential(firebaseCredential).await()
                 Result.success(Unit)
             } else {
-                Result.failure(IllegalStateException("Không nhận được Google ID Token hợp lệ."))
+                Result.failure(
+                    IllegalStateException(activityContext.getString(R.string.auth_err_invalid_token))
+                )
             }
         } catch (_: GetCredentialCancellationException) {
-            Result.failure(IllegalStateException("Đã huỷ đăng nhập Google."))
+            Result.failure(
+                IllegalStateException(activityContext.getString(R.string.auth_err_cancelled))
+            )
         } catch (_: NoCredentialException) {
             Result.failure(
-                IllegalStateException(
-                    "Không tìm thấy tài khoản Google trên thiết bị. Hãy kiểm tra tài khoản Google trong Cài đặt máy."
-                )
+                IllegalStateException(activityContext.getString(R.string.auth_err_no_credential))
             )
         } catch (e: GoogleIdTokenParsingException) {
-            Result.failure(IllegalStateException("Lỗi đọc Google ID Token: ${e.message ?: "không rõ"}"))
+            val detail = e.message ?: activityContext.getString(R.string.auth_err_unknown)
+            Result.failure(
+                IllegalStateException(activityContext.getString(R.string.auth_err_parse_token, detail))
+            )
         } catch (e: GetCredentialException) {
-            Result.failure(IllegalStateException(e.errorMessage?.toString() ?: "Đăng nhập Google thất bại."))
+            Result.failure(
+                IllegalStateException(
+                    e.errorMessage?.toString() ?: activityContext.getString(R.string.auth_err_generic)
+                )
+            )
         } catch (e: Exception) {
-            Result.failure(IllegalStateException(e.message ?: "Đăng nhập Google thất bại."))
+            Result.failure(
+                IllegalStateException(e.message ?: activityContext.getString(R.string.auth_err_generic))
+            )
         }
     }
 

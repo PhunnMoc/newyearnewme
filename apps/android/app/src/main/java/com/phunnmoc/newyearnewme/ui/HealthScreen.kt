@@ -33,9 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.phunnmoc.newyearnewme.R
 import com.phunnmoc.newyearnewme.data.PlannerState
 import com.phunnmoc.newyearnewme.domain.HealthStreakCalculator
 import com.phunnmoc.newyearnewme.domain.IsoWeek
@@ -86,19 +88,19 @@ fun HealthScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = "Quay lại",
+                        contentDescription = stringResource(R.string.common_back),
                         tint = palette.onSurface,
                         modifier = Modifier.size(20.dp),
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "TUẦN ${weekInfo.isoWeek}/${weekInfo.isoYear} · CHECK-IN NHANH",
+                        text = stringResource(R.string.health_eyebrow, weekInfo.isoWeek, weekInfo.isoYear),
                         style = ChronicleType.MonoSm,
                         color = palette.onSurfaceVariant,
                     )
                     Text(
-                        text = "Sức khỏe & Streaks",
+                        text = stringResource(R.string.health_title),
                         style = ChronicleType.DisplayMobile,
                         color = palette.onSurface,
                     )
@@ -117,7 +119,7 @@ fun HealthScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Tập Gym (${current.gymCount}/3 buổi)",
+                        text = stringResource(R.string.health_gym_card_title, current.gymCount),
                         style = ChronicleType.TitleMd,
                         color = palette.onSurface,
                     )
@@ -150,7 +152,11 @@ fun HealthScreen(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("-1 Sửa", style = ChronicleType.LabelSm, color = palette.onSurface)
+                        Text(
+                            text = stringResource(R.string.health_gym_dec),
+                            style = ChronicleType.LabelSm,
+                            color = palette.onSurface,
+                        )
                     }
                     Box(
                         modifier = Modifier
@@ -163,7 +169,11 @@ fun HealthScreen(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("+1 Buổi Gym", style = ChronicleType.LabelSm, color = palette.onPrimary)
+                        Text(
+                            text = stringResource(R.string.health_gym_inc),
+                            style = ChronicleType.LabelSm,
+                            color = palette.onPrimary,
+                        )
                     }
                 }
             }
@@ -180,7 +190,7 @@ fun HealthScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Ăn ngoài (${current.eatingOutCount}/1 lần)",
+                        text = stringResource(R.string.health_eating_out_card_title, current.eatingOutCount),
                         style = ChronicleType.TitleMd,
                         color = if (overEatingLimit) palette.pastelCoralFg else palette.onSurface,
                     )
@@ -199,7 +209,7 @@ fun HealthScreen(
                 }
                 if (overEatingLimit) {
                     Text(
-                        text = "Đã vượt quota tuần — giảm lại nếu bấm nhầm để khôi phục streak.",
+                        text = stringResource(R.string.health_eating_out_over),
                         style = ChronicleType.BodySm,
                         color = palette.pastelCoralFg,
                     )
@@ -220,7 +230,11 @@ fun HealthScreen(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("-1 Hoàn tác", style = ChronicleType.LabelSm, color = palette.onSurface)
+                        Text(
+                            text = stringResource(R.string.health_eating_out_dec),
+                            style = ChronicleType.LabelSm,
+                            color = palette.onSurface,
+                        )
                     }
                     Box(
                         modifier = Modifier
@@ -233,7 +247,11 @@ fun HealthScreen(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("+1 Ăn ngoài", style = ChronicleType.LabelSm, color = palette.onPrimary)
+                        Text(
+                            text = stringResource(R.string.health_eating_out_inc),
+                            style = ChronicleType.LabelSm,
+                            color = palette.onPrimary,
+                        )
                     }
                 }
             }
@@ -249,12 +267,12 @@ fun HealthScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Đóng băng tuần (Nghỉ phép / Ốm)",
+                            text = stringResource(R.string.health_freeze_title),
                             style = ChronicleType.TitleMd,
                             color = palette.onSurface,
                         )
                         Text(
-                            text = "Không làm gãy streak và không cộng thêm tuần này",
+                            text = stringResource(R.string.health_freeze_subtitle),
                             style = ChronicleType.BodySm,
                             color = palette.onSurfaceVariant,
                         )
@@ -271,7 +289,7 @@ fun HealthScreen(
         item {
             ChronicleCard {
                 Text(
-                    text = "Cân nặng tuần này (Mục tiêu: ${state.settings.weightGoal.targetKg} kg)",
+                    text = stringResource(R.string.health_weight_title, formatMillions1(state.settings.weightGoal.targetKg)),
                     style = ChronicleType.TitleMd,
                     color = palette.onSurface,
                 )
@@ -300,7 +318,11 @@ fun HealthScreen(
                         contentAlignment = Alignment.CenterStart,
                     ) {
                         if (weightInput.isEmpty()) {
-                            Text("VD: 68.2", style = ChronicleType.MonoMd, color = palette.onSurfaceVariant)
+                            Text(
+                                text = stringResource(R.string.health_weight_placeholder),
+                                style = ChronicleType.MonoMd,
+                                color = palette.onSurfaceVariant,
+                            )
                         }
                         BasicTextField(
                             value = weightInput,
@@ -329,7 +351,10 @@ fun HealthScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (savedWeightFeedback) "Đã lưu" else "Lưu kg",
+                            text = stringResource(
+                                if (savedWeightFeedback) R.string.common_saved
+                                else R.string.health_weight_save
+                            ),
                             style = ChronicleType.LabelSm,
                             color = palette.onPrimary,
                         )
