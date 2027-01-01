@@ -18,6 +18,7 @@ import {
   type ComputedSafeZoneLayout,
   type MobileLayoutMode,
   type Rect,
+  type SafeZoneReservationOptions,
   type WallpaperPreset,
   type WallpaperTheme,
 } from "./presets";
@@ -33,6 +34,7 @@ export interface WallpaperRenderOptions {
   showQuote: boolean;
   quote: string;
   showSafeZone: boolean;
+  safeZoneReservations?: SafeZoneReservationOptions;
   showYearProgress: boolean;
   showRankBadges: boolean;
   mobileLayoutMode: MobileLayoutMode;
@@ -1422,7 +1424,10 @@ export async function renderWallpaper(
 
   const palette = getThemePalette(options.theme);
   const fonts = resolveCanvasFonts();
-  const layout = computeSafeZoneLayout(options.preset);
+  const layout = computeSafeZoneLayout(
+    options.preset,
+    options.safeZoneReservations
+  );
 
   const goalsByMonth = new Map<number, YearlyGoal[]>();
   for (let m = 1; m <= 12; m += 1) {

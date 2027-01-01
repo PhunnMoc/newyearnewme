@@ -26,12 +26,14 @@ import {
 import { useClientNow, useYear } from "@/contexts/YearContext";
 import {
   DEFAULT_QUOTE,
+  DEFAULT_SAFE_ZONE_RESERVATIONS,
   DEVICE_GROUPS,
   QUOTE_PRESETS,
   getDeviceGroupById,
   getPresetById,
   type DeviceGroupId,
   type MobileLayoutMode,
+  type SafeZoneReservationOptions,
   type WallpaperPresetId,
   type WallpaperTheme,
 } from "./presets";
@@ -126,6 +128,8 @@ export function WallpaperStudio() {
   const [showQuote, setShowQuote] = useState(true);
   const [quote, setQuote] = useState(DEFAULT_QUOTE);
   const [showSafeZone, setShowSafeZone] = useState(true);
+  const [safeZoneReservations, setSafeZoneReservations] =
+    useState<SafeZoneReservationOptions>(DEFAULT_SAFE_ZONE_RESERVATIONS);
   const [showYearProgress, setShowYearProgress] = useState(true);
   const [showRankBadges, setShowRankBadges] = useState(true);
   const [mobileLayoutMode, setMobileLayoutMode] =
@@ -175,6 +179,7 @@ export function WallpaperStudio() {
       showQuote,
       quote,
       showSafeZone,
+      safeZoneReservations,
       showYearProgress,
       showRankBadges,
       mobileLayoutMode,
@@ -193,6 +198,7 @@ export function WallpaperStudio() {
       photoScrimPct,
       presetId,
       quote,
+      safeZoneReservations,
       savingsByMonth,
       showQuote,
       showRankBadges,
@@ -269,6 +275,7 @@ export function WallpaperStudio() {
     setShowQuote(true);
     setQuote(DEFAULT_QUOTE);
     setShowSafeZone(true);
+    setSafeZoneReservations(DEFAULT_SAFE_ZONE_RESERVATIONS);
     setShowYearProgress(true);
     setShowRankBadges(true);
     setMobileLayoutMode("grid_2x6");
@@ -655,11 +662,106 @@ export function WallpaperStudio() {
 
               <ToggleRow
                 id="toggle-safe-zone"
-                label="Khung an toàn (Safe Zone)"
-                description="Hiện lưới tránh icon, taskbar, đồng hồ & bản lề Fold"
+                label="Hiện lưới xem trước Safe Zone"
+                description="Chỉ hiện đường nét đứt khi xem trước, tự ẩn khi xuất PNG"
                 checked={showSafeZone}
                 onChange={setShowSafeZone}
               />
+
+              {/* Per-region Safe Zone Reservation Toggles */}
+              <div className="my-2 rounded border border-outline-variant bg-surface-container/60 px-3 py-1.5">
+                <p className="pt-1 text-[11px] font-semibold uppercase tracking-wider text-outline">
+                  Chừa vùng trên ảnh xuất
+                </p>
+
+                {preset.layoutKind === "desktop_4x3" && (
+                  <>
+                    <ToggleRow
+                      id="toggle-reserve-icons"
+                      label={`Chừa vùng icon Desktop (trái ${Math.round(preset.safeZone.leftPct * 100)}%)`}
+                      description="Tắt để lưới 12 tháng tràn rộng sang lề trái"
+                      checked={safeZoneReservations.reserveDesktopIcons}
+                      onChange={(checked) =>
+                        setSafeZoneReservations((prev) => ({
+                          ...prev,
+                          reserveDesktopIcons: checked,
+                        }))
+                      }
+                    />
+                    <ToggleRow
+                      id="toggle-reserve-bottom"
+                      label={`Chừa thanh Taskbar (đáy ${Math.round(preset.safeZone.bottomPct * 100)}%)`}
+                      description="Tắt nếu bạn tự ẩn Taskbar"
+                      checked={safeZoneReservations.reserveBottomBar}
+                      onChange={(checked) =>
+                        setSafeZoneReservations((prev) => ({
+                          ...prev,
+                          reserveBottomBar: checked,
+                        }))
+                      }
+                    />
+                  </>
+                )}
+
+                {(preset.layoutKind === "mobile_2x6" ||
+                  preset.layoutKind === "fold_cover") && (
+                  <>
+                    <ToggleRow
+                      id="toggle-reserve-clock"
+                      label={`Chừa đồng hồ Lockscreen (trên ${Math.round(preset.safeZone.topPct * 100)}%)`}
+                      description="Tắt nếu đặt làm màn hình chính không có đồng hồ lớn"
+                      checked={safeZoneReservations.reserveTopClock}
+                      onChange={(checked) =>
+                        setSafeZoneReservations((prev) => ({
+                          ...prev,
+                          reserveTopClock: checked,
+                        }))
+                      }
+                    />
+                    <ToggleRow
+                      id="toggle-reserve-bottom"
+                      label={`Chừa Dock / điều hướng (đáy ${Math.round(preset.safeZone.bottomPct * 100)}%)`}
+                      description="Tắt để nội dung sát cạnh dưới hơn"
+                      checked={safeZoneReservations.reserveBottomBar}
+                      onChange={(checked) =>
+                        setSafeZoneReservations((prev) => ({
+                          ...prev,
+                          reserveBottomBar: checked,
+                        }))
+                      }
+                    />
+                  </>
+                )}
+
+                {preset.layoutKind === "fold_inner_split" && (
+                  <>
+                    <ToggleRow
+                      id="toggle-reserve-hinge"
+                      label={`Chừa rãnh bản lề Fold (giữa ${Math.round((preset.safeZone.centerGutterPct ?? 0.05) * 100)}%)`}
+                      description="Tắt để thu hẹp khoảng cách giữa 2 nửa màn hình"
+                      checked={safeZoneReservations.reserveFoldHinge}
+                      onChange={(checked) =>
+                        setSafeZoneReservations((prev) => ({
+                          ...prev,
+                          reserveFoldHinge: checked,
+                        }))
+                      }
+                    />
+                    <ToggleRow
+                      id="toggle-reserve-bottom"
+                      label={`Chừa thanh tác vụ (đáy ${Math.round(preset.safeZone.bottomPct * 100)}%)`}
+                      description="Tắt để nội dung mở rộng xuống cạnh dưới"
+                      checked={safeZoneReservations.reserveBottomBar}
+                      onChange={(checked) =>
+                        setSafeZoneReservations((prev) => ({
+                          ...prev,
+                          reserveBottomBar: checked,
+                        }))
+                      }
+                    />
+                  </>
+                )}
+              </div>
 
               <ToggleRow
                 id="toggle-year-progress"
