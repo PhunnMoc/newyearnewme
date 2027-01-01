@@ -228,41 +228,118 @@ export function StudyDashboard() {
   }
 
   return (
-    <div className="space-y-5">
-      {/* Header & Primary Actions */}
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-outline-variant pb-5">
-        <div>
-          <p className="tabular-metric text-xs uppercase tracking-widest text-outline">
-            Học tập · {year}
-          </p>
-          <h1 className="font-editorial mt-1 text-2xl sm:text-3xl font-semibold text-on-surface">
-            Học tập &amp; Kỹ năng
-          </h1>
-          <p className="tabular-metric mt-1.5 text-xs sm:text-sm text-on-surface-variant">
-            {metrics.hoursLabel} giờ tích lũy · {metrics.masteredCount}/
-            {metrics.total} đã nắm vững ({metrics.pct}%)
-          </p>
+    <div className="flex flex-col gap-6">
+      {/* Header matching Stitch 09_web_study_kanban */}
+      <header className="flex flex-col gap-6 pb-6 border-b border-outline-variant">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-editorial text-[28px] leading-[36px] md:text-[40px] md:leading-[48px] font-semibold tracking-tight text-on-surface">
+              Học tập &amp; Kỹ năng
+            </h1>
+            <p className="text-sm text-on-surface-variant">
+              Quản lý lộ trình học tập theo bảng Kanban — kéo thả hoặc chuyển
+              trạng thái nhanh từng mục tiêu.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                setWeeklyModalState({ open: true, focusCardId: null })
+              }
+              className="inline-flex items-center justify-center gap-2 rounded border border-outline-variant bg-surface-low px-4 py-2 text-[13px] font-semibold text-on-surface transition-colors duration-120 hover:bg-surface-container cursor-pointer"
+            >
+              <CalendarDays className="h-4 w-4" />
+              <span>Xếp lịch tuần</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenCreateCard("planned")}
+              className="inline-flex items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-[13px] font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 cursor-pointer"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Thêm thẻ học tập</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setWeeklyModalState({ open: true, focusCardId: null })
-            }
-            className="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-3.5 py-2 text-xs font-semibold text-on-surface transition-colors duration-120 hover:bg-surface-high cursor-pointer"
+        {/* Unified Filter Pills & Progress Summary Bar matching Stitch */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded border border-outline-variant bg-surface-low">
+          <div
+            role="group"
+            aria-label="Lọc theo chủ đề"
+            className="flex flex-wrap items-center gap-1.5"
           >
-            <CalendarDays className="h-4 w-4" />
-            Xếp lịch tuần
-          </button>
-          <button
-            type="button"
-            onClick={() => handleOpenCreateCard("planned")}
-            className="inline-flex items-center gap-1.5 rounded bg-primary px-3.5 py-2 text-xs font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            Thêm thẻ học tập
-          </button>
+            <button
+              type="button"
+              onClick={() => setSelectedFolderId("all")}
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-120 cursor-pointer ${
+                activeFolderFilter === "all"
+                  ? "bg-surface-highest text-on-surface border border-outline-variant"
+                  : "border border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+              }`}
+            >
+              Tất cả
+            </button>
+
+            {folders.map((folder) => {
+              const active = activeFolderFilter === folder.id;
+              const pastel = PASTEL_STYLES[folder.color];
+              const count = cardCountByFolder.get(folder.id) ?? 0;
+
+              return (
+                <button
+                  key={folder.id}
+                  type="button"
+                  onClick={() => setSelectedFolderId(folder.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-120 cursor-pointer ${
+                    active
+                      ? "bg-surface-highest text-on-surface border border-outline-variant"
+                      : "border border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                  }`}
+                >
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: pastel.dotHex }}
+                  />
+                  <span>{folder.name}</span>
+                  <span className="tabular-metric text-[11px] opacity-65">
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={() => setFolderModalOpen(true)}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-dashed border-outline-variant text-xs font-medium text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
+            >
+              <FolderPlus className="h-3.5 w-3.5" />+ Chủ đề
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 shrink-0">
+            <div className="flex items-center gap-2 text-xs tabular-metric">
+              <span className="text-on-surface-variant">
+                {metrics.hoursLabel} giờ tích lũy
+              </span>
+              <span className="text-outline-variant" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-[var(--pastel-green-fg)]">
+                {metrics.masteredCount}/{metrics.total} đã nắm vững (
+                {metrics.pct}%)
+              </span>
+            </div>
+            <div className="w-32 h-2 rounded-full bg-surface-highest overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--pastel-green-fg)] transition-all duration-150"
+                style={{ width: `${metrics.pct}%` }}
+              />
+            </div>
+          </div>
         </div>
       </header>
 
@@ -280,63 +357,6 @@ export function StudyDashboard() {
           </button>
         </div>
       )}
-
-      {/* Horizontal Topic / Folder Filter Bar */}
-      <nav
-        aria-label="Lọc theo Chủ đề"
-        className="flex items-center gap-2 overflow-x-auto pb-1"
-      >
-        <button
-          type="button"
-          onClick={() => setSelectedFolderId("all")}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold transition-colors duration-120 cursor-pointer ${
-            activeFolderFilter === "all"
-              ? "border-primary bg-surface-high text-on-surface"
-              : "border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline hover:text-on-surface"
-          }`}
-        >
-          <span>Tất cả</span>
-          <span className="tabular-metric text-[11px] text-outline">
-            {cards.length}
-          </span>
-        </button>
-
-        {folders.map((folder) => {
-          const active = activeFolderFilter === folder.id;
-          const pastel = PASTEL_STYLES[folder.color];
-          const count = cardCountByFolder.get(folder.id) ?? 0;
-
-          return (
-            <button
-              key={folder.id}
-              type="button"
-              onClick={() => setSelectedFolderId(folder.id)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded border px-3 py-1.5 text-xs font-medium transition-colors duration-120 cursor-pointer ${
-                active
-                  ? "border-primary bg-surface-high text-on-surface font-semibold"
-                  : "border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline hover:text-on-surface"
-              }`}
-            >
-              <span
-                className="h-2 w-2 shrink-0 rounded-full"
-                style={{ backgroundColor: pastel.dotHex }}
-              />
-              <span>{folder.name}</span>
-              <span className="tabular-metric text-[11px] text-outline">
-                {count}
-              </span>
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() => setFolderModalOpen(true)}
-          className="inline-flex shrink-0 items-center gap-1 rounded border border-dashed border-outline-variant px-2.5 py-1.5 text-xs font-medium text-on-surface-variant transition-colors duration-120 hover:border-outline hover:bg-surface-container hover:text-on-surface cursor-pointer"
-        >
-          <FolderPlus className="h-3.5 w-3.5" />+ Chủ đề
-        </button>
-      </nav>
 
       {/* 2 Support Panels above Kanban Board */}
       <SupportPanels

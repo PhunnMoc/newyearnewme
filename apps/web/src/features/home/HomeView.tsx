@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
+  Calendar,
   Check,
   CornerDownRight,
   Image as ImageIcon,
@@ -36,60 +37,36 @@ const CATEGORY_DOT_CLASS: Record<GoalCategory, string> = {
   other: "bg-cat-other",
 };
 
-const CATEGORY_LABEL: Record<GoalCategory, string> = {
-  study: "Học tập",
-  health: "Sức khỏe",
-  saving: "Tiết kiệm",
-  other: "Khác",
-};
-
-const RANK_BADGE_META: Record<
+const RANK_PILL_META: Record<
   SavingRank,
-  { label: string; dotClass: string; pillClass: string }
+  { label: string; pillClass: string }
 > = {
   none: {
     label: "Chưa đạt",
-    dotClass: "bg-rank-unranked",
     pillClass:
-      "border-outline-variant bg-surface-low text-on-surface-variant",
+      "border border-outline-variant bg-transparent text-on-surface-variant",
   },
   bronze: {
     label: "Đồng",
-    dotClass: "bg-rank-bronze",
     pillClass:
-      "border-rank-bronze/40 bg-[var(--pastel-amber-bg)] text-[var(--pastel-amber-fg)]",
+      "bg-[var(--pastel-coral-bg)] text-[var(--pastel-coral-fg)]",
   },
   silver: {
     label: "Bạc",
-    dotClass: "bg-rank-silver",
     pillClass:
-      "border-rank-silver/50 bg-surface-highest text-on-surface",
+      "bg-[var(--pastel-blue-bg)] text-[var(--pastel-blue-fg)]",
   },
   gold: {
     label: "Vàng",
-    dotClass: "bg-rank-gold",
     pillClass:
-      "border-rank-gold/50 bg-[var(--pastel-amber-bg)] text-[var(--pastel-amber-fg)]",
+      "bg-[var(--pastel-amber-bg)] text-[var(--pastel-amber-fg)]",
   },
   diamond: {
     label: "Kim cương",
-    dotClass: "bg-rank-diamond",
     pillClass:
-      "border-rank-diamond/50 bg-[var(--pastel-blue-bg)] text-[var(--pastel-blue-fg)]",
+      "bg-[var(--pastel-green-bg)] text-[var(--pastel-green-fg)]",
   },
 };
-
-function formatCompactMoney(amount: number): string {
-  const abs = Math.abs(amount);
-  const sign = amount < 0 ? "-" : "";
-  if (abs >= 1_000_000) {
-    return `${sign}${(abs / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}${Math.round(abs / 1_000)}k`;
-  }
-  return `${sign}${Math.round(abs)}`;
-}
 
 function StatusToggleButton({
   status,
@@ -113,11 +90,11 @@ function StatusToggleButton({
       onClick={onClick}
       aria-label={`${title} — ${nextLabel}`}
       title={nextLabel}
-      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-150 cursor-pointer ${
+      className={`mt-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors duration-120 cursor-pointer ${
         status === "done"
-          ? "border-cat-health bg-[var(--pastel-green-bg)] text-[var(--pastel-green-fg)]"
+          ? "border-[var(--pastel-green-fg)] bg-[var(--pastel-green-bg)] text-[var(--pastel-green-fg)]"
           : status === "in_progress"
-            ? "border-cat-study bg-[var(--pastel-blue-bg)]"
+            ? "border-[var(--pastel-blue-fg)] bg-[var(--pastel-blue-bg)]"
             : "border-outline bg-transparent hover:border-on-surface"
       }`}
     >
@@ -172,7 +149,7 @@ export function HomeView() {
     }
     noticeTimerRef.current = window.setTimeout(() => {
       setNotice(null);
-    }, 3200);
+    }, 3000);
   };
 
   const timeProgress = clientNow
@@ -234,7 +211,7 @@ export function HomeView() {
       showNotice(`Đã cập nhật mục tiêu "${input.title}".`);
     } else {
       await addGoal(input);
-      showNotice(`Đã thêm mục tiêu vào Tháng ${input.month}.`);
+      showNotice(`Đã thêm mục tiêu vào Tháng ${String(input.month).padStart(2, "0")}.`);
     }
   };
 
@@ -242,8 +219,8 @@ export function HomeView() {
     const rolled = await rollOverGoalItem(goal);
     const targetLabel =
       rolled.year !== goal.year
-        ? `Tháng ${rolled.month}/${rolled.year}`
-        : `Tháng ${rolled.month}`;
+        ? `Tháng ${String(rolled.month).padStart(2, "0")}/${rolled.year}`
+        : `Tháng ${String(rolled.month).padStart(2, "0")}`;
     showNotice(`Đã dời "${goal.title}" sang ${targetLabel}.`);
   };
 
@@ -252,349 +229,315 @@ export function HomeView() {
     showNotice(`Đã xóa mục tiêu "${goal.title}".`);
   };
 
-  const paceDelta = yearCompletion.percent - timeProgress.percent;
-  const paceLabel =
-    yearCompletion.total === 0 || !clientNow
-      ? null
-      : paceDelta >= 5
-        ? "Vượt nhịp thời gian"
-        : paceDelta <= -10
-          ? "Cần tăng tốc"
-          : "Đúng tiến độ";
-
   return (
-    <div className="space-y-6 pb-8">
-      {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-editorial text-3xl font-semibold tracking-tight text-on-surface">
-            Kế hoạch Năm {year}
-          </h1>
-          <p className="mt-1 text-sm text-on-surface-variant">
-            Toàn cảnh 12 tháng, tiến độ mục tiêu và xếp hạng tiết kiệm theo thời
-            gian thực.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openAddModal(currentMonth ?? 1)}
-            className="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-3.5 py-2 text-sm font-medium text-on-surface transition-colors duration-150 hover:bg-surface-high cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            Thêm mục tiêu
-          </button>
-          <Link
-            href="/wallpaper"
-            className="inline-flex items-center gap-2 rounded bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90"
-          >
-            <ImageIcon className="h-4 w-4" />
-            Xuất Wallpaper
-          </Link>
-        </div>
-      </div>
-
-      {/* Progress Comparison Bar */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="rounded-md border border-outline-variant bg-surface-container p-4">
-          <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
-            <span>Thời gian năm đã trôi qua</span>
-            <span className="tabular-metric font-semibold text-on-surface">
-              {timeProgress.percent}% · Tuần {timeProgress.isoWeek}/
-              {timeProgress.totalWeeks}
-            </span>
+    <div className="flex flex-col gap-6 pb-8">
+      {/* Header matching Stitch 01_web_home */}
+      <header className="flex flex-col gap-6 pb-6 border-b border-outline-variant">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-editorial text-[28px] leading-[36px] md:text-[40px] md:leading-[48px] font-semibold tracking-tight text-on-surface">
+              Kế hoạch Năm {year}
+            </h1>
+            <p className="text-sm text-on-surface-variant">
+              Toàn cảnh 12 tháng, tiến độ mục tiêu và xếp hạng tiết kiệm theo
+              thời gian thực.
+            </p>
           </div>
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-highest">
-            <div
-              className="h-full rounded-full bg-primary transition-all duration-150"
-              style={{ width: `${timeProgress.percent}%` }}
-            />
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/wallpaper"
+              className="inline-flex items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-[13px] font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90"
+            >
+              <ImageIcon className="h-4 w-4" />
+              <span>Xuất Wallpaper</span>
+            </Link>
           </div>
         </div>
 
-        <div className="rounded-md border border-outline-variant bg-surface-container p-4">
-          <div className="flex items-center justify-between gap-2 text-xs text-on-surface-variant">
-            <span className="inline-flex items-center gap-2">
-              <span>Mục tiêu đã hoàn thành</span>
-              {paceLabel && (
-                <span className="rounded border border-outline-variant bg-surface-low px-1.5 py-0.5 text-[10px] font-medium text-on-surface-variant">
-                  {paceLabel}
-                </span>
-              )}
-            </span>
-            <span className="tabular-metric font-semibold text-on-surface">
-              {yearCompletion.percent}% · {yearCompletion.completed}/
-              {yearCompletion.total} mục tiêu
-            </span>
+        {/* Single Unified Parallel Progress Comparison Bar */}
+        <section
+          aria-label="So sánh tiến độ năm"
+          className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded border border-outline-variant bg-surface-low"
+        >
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[13px] font-semibold text-on-surface">
+                Thời gian năm đã trôi qua
+              </span>
+              <span className="tabular-metric text-xs text-on-surface-variant">
+                {timeProgress.percent}% · Tuần {timeProgress.isoWeek}/
+                {timeProgress.totalWeeks}
+              </span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-surface-highest overflow-hidden">
+              <div
+                className="h-full rounded-full bg-on-surface-variant transition-all duration-150"
+                style={{ width: `${timeProgress.percent}%` }}
+              />
+            </div>
           </div>
-          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-highest">
-            <div
-              className="h-full rounded-full bg-cat-health transition-all duration-150"
-              style={{ width: `${yearCompletion.percent}%` }}
-            />
-          </div>
-        </div>
-      </div>
 
-      {/* Category Filter + Action Feedback */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter("all")}
-            className={`rounded border px-2.5 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer ${
-              categoryFilter === "all"
-                ? "border-primary bg-surface-high text-on-surface"
-                : "border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface"
-            }`}
-          >
-            Tất cả
-          </button>
-          {GOAL_CATEGORIES.map((cat) => {
-            const active = categoryFilter === cat.value;
-            return (
-              <button
-                key={cat.value}
-                type="button"
-                onClick={() => setCategoryFilter(cat.value)}
-                className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium transition-colors duration-150 cursor-pointer ${
-                  active
-                    ? "border-primary bg-surface-high text-on-surface"
-                    : "border-outline-variant bg-surface-container text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                <span className={`h-2 w-2 rounded-full ${cat.dotClass}`} />
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {notice && (
-          <div
-            role="status"
-            className="rounded border border-outline-variant bg-surface-high px-3 py-1 text-xs text-on-surface"
-          >
-            {notice}
+          <div className="flex flex-col gap-2">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[13px] font-semibold text-on-surface">
+                Mục tiêu đã hoàn thành
+              </span>
+              <span className="tabular-metric text-xs text-[var(--pastel-green-fg)]">
+                {yearCompletion.percent}% · {yearCompletion.completed}/
+                {yearCompletion.total} mục tiêu
+              </span>
+            </div>
+            <div className="w-full h-2 rounded-full bg-surface-highest overflow-hidden">
+              <div
+                className="h-full rounded-full bg-[var(--pastel-green-fg)] transition-all duration-200"
+                style={{ width: `${yearCompletion.percent}%` }}
+              />
+            </div>
           </div>
-        )}
-      </div>
+        </section>
+      </header>
 
       {(goalsError || savingsError) && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-md border border-error/40 bg-error-container px-4 py-2.5 text-xs text-on-error-container"
-        >
+        <div className="flex items-center gap-2 rounded border border-error/40 bg-error-container px-4 py-2.5 text-xs text-on-error-container">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>{goalsError ?? savingsError}</span>
         </div>
       )}
 
-      {/* 12-Month Grid (4 columns x 3 rows on lg) */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 12 }, (_, idx) => {
-          const month = idx + 1;
-          const isCurrentMonth = currentMonth === month;
-          const monthGoals = goalsByMonth[month] ?? [];
-          const counts = allGoalsByMonthCounts[month] ?? { done: 0, total: 0 };
-          const savingLog = savingsByMonth[month];
-          const rankMeta = savingLog
-            ? RANK_BADGE_META[savingLog.rankSnapshot]
-            : null;
+      {/* Seamless 4x3 Notion Calendar Matrix matching Stitch */}
+      <section
+        aria-label="Lịch kế hoạch 12 tháng"
+        className="flex flex-col rounded-md border border-outline-variant bg-surface-low overflow-hidden"
+      >
+        {/* Calendar Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-outline-variant bg-surface-container">
+          <div className="flex flex-wrap items-center gap-2">
+            <Calendar className="h-4 w-4 text-on-surface" />
+            <h2 className="font-editorial text-lg font-semibold text-on-surface">
+              Lịch Năm {year}
+            </h2>
+            <span className="tabular-metric px-2 py-0.5 rounded-full border border-outline-variant text-xs text-on-surface-variant">
+              12 Tháng
+            </span>
 
-          return (
-            <section
-              key={month}
-              aria-label={`Tháng ${month}`}
-              className={`flex min-h-[210px] flex-col rounded-md border p-4 transition-colors duration-150 ${
-                isCurrentMonth
-                  ? "border-primary/70 bg-surface-high"
-                  : "border-outline-variant bg-surface-container"
-              }`}
-            >
-              {/* Month Card Header */}
-              <div className="flex items-center justify-between gap-2 border-b border-outline-variant/70 pb-2.5">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <h2 className="text-sm font-semibold text-on-surface">
-                    Tháng {month}
-                  </h2>
-                  {isCurrentMonth && (
-                    <span className="rounded border border-primary/40 bg-surface-container px-1.5 py-0.5 text-[10px] font-semibold text-on-surface">
-                      Tháng hiện tại
-                    </span>
-                  )}
-                </div>
+            {/* Subtle inline category filter */}
+            <div className="ml-2 hidden sm:flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setCategoryFilter("all")}
+                className={`px-2 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                  categoryFilter === "all"
+                    ? "bg-surface-highest text-on-surface border border-outline-variant"
+                    : "text-on-surface-variant hover:text-on-surface"
+                }`}
+              >
+                Tất cả
+              </button>
+              {GOAL_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.value}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.value)}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                    categoryFilter === cat.value
+                      ? "bg-surface-highest text-on-surface border border-outline-variant"
+                      : "text-on-surface-variant hover:text-on-surface"
+                  }`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${cat.dotClass}`} />
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {rankMeta && savingLog && (
-                    <span
-                      title={`Tiết kiệm T${month}: ${formatCompactMoney(savingLog.savedAmount)} · Hạng ${rankMeta.label}`}
-                      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${rankMeta.pillClass}`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${rankMeta.dotClass}`}
-                      />
-                      {rankMeta.label}
-                    </span>
-                  )}
-                  <span
-                    className={`tabular-metric rounded px-1.5 py-0.5 text-[11px] font-medium ${
-                      counts.total > 0 && counts.done === counts.total
-                        ? "bg-[var(--pastel-green-bg)] text-[var(--pastel-green-fg)]"
-                        : "bg-surface-low text-on-surface-variant"
-                    }`}
-                  >
-                    {counts.done}/{counts.total}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => openAddModal(month)}
-                    aria-label={`Thêm mục tiêu Tháng ${month}`}
-                    title={`Thêm mục tiêu Tháng ${month}`}
-                    className="inline-flex h-6 w-6 items-center justify-center rounded border border-outline-variant bg-surface-low text-on-surface-variant transition-colors duration-150 hover:border-outline hover:text-on-surface cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
+          <div className="flex items-center gap-2">
+            {notice && (
+              <span
+                role="status"
+                className="rounded-full bg-[var(--pastel-green-bg)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--pastel-green-fg)]"
+              >
+                {notice}
+              </span>
+            )}
+            {currentMonth && (
+              <span className="tabular-metric px-2.5 py-0.5 rounded-full bg-[var(--pastel-blue-bg)] text-[var(--pastel-blue-fg)] text-xs">
+                Tháng hiện tại: {String(currentMonth).padStart(2, "0")}/{year}
+              </span>
+            )}
+          </div>
+        </div>
 
-              {/* Goal Items */}
-              <div className="mt-3 flex-1 space-y-2">
-                {goalsLoading ? (
-                  <div className="space-y-2">
-                    <div className="h-5 w-4/5 rounded bg-surface-low" />
-                    <div className="h-5 w-3/5 rounded bg-surface-low" />
-                  </div>
-                ) : monthGoals.length === 0 ? (
-                  <div className="flex h-full min-h-[112px] flex-col items-center justify-center rounded border border-dashed border-outline-variant/60 px-3 py-4 text-center">
-                    <p className="text-xs text-outline">
-                      {categoryFilter === "all"
-                        ? "Chưa có mục tiêu"
-                        : `Không có mục tiêu ${CATEGORY_LABEL[categoryFilter]}`}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => openAddModal(month)}
-                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-on-surface-variant hover:text-on-surface cursor-pointer"
-                    >
-                      <Plus className="h-3 w-3" /> Thêm mục tiêu
-                    </button>
-                  </div>
-                ) : (
-                  <ul className="space-y-1.5">
-                    {monthGoals.map((goal) => {
-                      const isDone = goal.status === "done";
-                      const isInProgress = goal.status === "in_progress";
-                      const nextMonthLabel =
-                        goal.month === 12
-                          ? `Dời sang T1/${goal.year + 1}`
-                          : `Dời sang Tháng ${goal.month + 1}`;
+        {/* 4x3 Hairline Matrix */}
+        {goalsLoading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-px bg-outline-variant">
+            {Array.from({ length: 12 }, (_, idx) => (
+              <div
+                key={idx}
+                className="h-52 bg-surface-low p-4 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-px bg-outline-variant">
+            {Array.from({ length: 12 }, (_, idx) => {
+              const month = idx + 1;
+              const monthLabel = `Tháng ${String(month).padStart(2, "0")}`;
+              const monthGoals = goalsByMonth[month] ?? [];
+              const counts = allGoalsByMonthCounts[month] ?? {
+                done: 0,
+                total: 0,
+              };
+              const isCurrent = currentMonth === month;
+              const savingLog = savingsByMonth[month];
+              const rankMeta = savingLog
+                ? RANK_PILL_META[savingLog.rankSnapshot]
+                : null;
 
-                      return (
-                        <li
-                          key={goal.id}
-                          className="group flex items-start gap-2 rounded border border-transparent px-1.5 py-1.5 transition-colors duration-150 hover:border-outline-variant/70 hover:bg-surface-low"
+              return (
+                <article
+                  key={month}
+                  className={`flex min-h-[210px] flex-col justify-between p-4 transition-colors duration-120 ${
+                    isCurrent
+                      ? "bg-surface-container ring-1 ring-inset ring-cat-study/60"
+                      : "bg-surface-low"
+                  }`}
+                >
+                  <div>
+                    {/* Cell Header */}
+                    <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-outline-variant/60">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <h3
+                          className={`text-sm font-semibold ${
+                            isCurrent ? "text-cat-study" : "text-on-surface"
+                          }`}
                         >
-                          <StatusToggleButton
-                            status={goal.status}
-                            title={goal.title}
-                            onClick={() => cycleGoalStatus(goal)}
-                          />
+                          {monthLabel}
+                        </h3>
+                        <span className="tabular-metric text-[11px] text-on-surface-variant">
+                          {counts.done}/{counts.total}
+                        </span>
+                      </div>
 
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-start gap-1.5">
-                              <span
-                                title={CATEGORY_LABEL[goal.category]}
-                                className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${CATEGORY_DOT_CLASS[goal.category]}`}
-                              />
-                              <p
-                                className={`text-xs leading-snug break-words ${
-                                  isDone
-                                    ? "line-through text-outline"
-                                    : "text-on-surface"
-                                }`}
-                              >
-                                {goal.title}
-                              </p>
-                            </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {rankMeta && (
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${rankMeta.pillClass}`}
+                          >
+                            {rankMeta.label}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => openAddModal(month)}
+                          aria-label={`Thêm mục tiêu vào ${monthLabel}`}
+                          title={`Thêm mục tiêu vào ${monthLabel}`}
+                          className="flex h-6 w-6 items-center justify-center rounded border border-outline-variant text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
 
-                            {(goal.rolledFromMonth || isInProgress) && (
-                              <div className="mt-1 flex flex-wrap items-center gap-1 pl-3">
-                                {goal.rolledFromMonth && (
-                                  <span className="tabular-metric rounded border border-outline-variant bg-surface-low px-1.5 py-0.25 text-[10px] text-on-surface-variant">
-                                    Từ T{goal.rolledFromMonth}
-                                  </span>
-                                )}
-                                {isInProgress && (
-                                  <span className="rounded bg-[var(--pastel-blue-bg)] px-1.5 py-0.25 text-[10px] font-medium text-[var(--pastel-blue-fg)]">
-                                    Đang chạy
-                                  </span>
-                                )}
+                    {/* Goal Rows */}
+                    {monthGoals.length === 0 ? (
+                      <p className="mt-3 text-xs text-outline">
+                        Chưa có mục tiêu
+                      </p>
+                    ) : (
+                      <ul className="mt-2.5 space-y-2">
+                        {monthGoals.map((goal) => {
+                          const isDone = goal.status === "done";
+                          return (
+                            <li
+                              key={goal.id}
+                              className="group flex items-start justify-between gap-1.5 text-xs"
+                            >
+                              <div className="flex items-start gap-2 min-w-0 flex-1">
+                                <StatusToggleButton
+                                  status={goal.status}
+                                  title={goal.title}
+                                  onClick={() => void cycleGoalStatus(goal)}
+                                />
+                                <span
+                                  className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${CATEGORY_DOT_CLASS[goal.category]}`}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditModal(goal)}
+                                    className={`block w-full text-left leading-snug break-words cursor-pointer ${
+                                      isDone
+                                        ? "line-through text-outline"
+                                        : "text-on-surface hover:underline"
+                                    }`}
+                                  >
+                                    {goal.title}
+                                  </button>
+                                  {goal.rolledFromMonth != null && (
+                                    <span className="tabular-metric mt-0.5 inline-block rounded bg-[var(--pastel-amber-bg)] px-1.5 py-0.5 text-[10px] text-[var(--pastel-amber-fg)]">
+                                      Từ T{goal.rolledFromMonth}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
-                            )}
-                          </div>
 
-                          {/* Row Actions */}
-                          <div className="flex shrink-0 items-center gap-0.5 opacity-80 transition-opacity duration-150 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                            <button
-                              type="button"
-                              onClick={() => openEditModal(goal)}
-                              aria-label={`Chỉnh sửa ${goal.title}`}
-                              title="Chỉnh sửa"
-                              className="rounded p-1 text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
-                            >
-                              <Pencil className="h-3 w-3" />
-                            </button>
-                            {!isDone && (
-                              <button
-                                type="button"
-                                onClick={() => handleRollOver(goal)}
-                                aria-label={`${nextMonthLabel}: ${goal.title}`}
-                                title={nextMonthLabel}
-                                className="rounded p-1 text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
-                              >
-                                <CornerDownRight className="h-3 w-3" />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleDelete(goal)}
-                              aria-label={`Xóa ${goal.title}`}
-                              title="Xóa mục tiêu"
-                              className="rounded p-1 text-on-surface-variant hover:bg-error-container hover:text-on-error-container cursor-pointer"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+                              <div className="flex shrink-0 items-center gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(goal)}
+                                  title="Sửa mục tiêu"
+                                  aria-label={`Sửa ${goal.title}`}
+                                  className="rounded p-1 text-outline hover:bg-surface-high hover:text-on-surface cursor-pointer"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </button>
+                                {!isDone && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleRollOver(goal)}
+                                    title="Dời sang tháng sau"
+                                    aria-label={`Dời ${goal.title} sang tháng sau`}
+                                    className="rounded p-1 text-outline hover:bg-surface-high hover:text-cat-saving cursor-pointer"
+                                  >
+                                    <CornerDownRight className="h-3 w-3" />
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDelete(goal)}
+                                  title="Xóa mục tiêu"
+                                  aria-label={`Xóa ${goal.title}`}
+                                  className="rounded p-1 text-outline hover:bg-surface-high hover:text-error cursor-pointer"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
-      {/* Add / Edit Goal Modal */}
       {modalState.open && (
         <GoalModal
-          key={
-            modalState.editingGoal
-              ? `edit-${modalState.editingGoal.id}`
-              : `add-${modalState.defaultMonth}`
-          }
           year={year}
           defaultMonth={modalState.defaultMonth}
           editingGoal={modalState.editingGoal}
           onClose={closeModal}
           onSubmit={handleModalSubmit}
-          onDelete={async (goalId) => {
-            await deleteGoal(goalId);
-            showNotice("Đã xóa mục tiêu.");
-          }}
+          onDelete={
+            modalState.editingGoal
+              ? () => handleDelete(modalState.editingGoal!)
+              : undefined
+          }
         />
       )}
     </div>

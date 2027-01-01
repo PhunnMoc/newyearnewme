@@ -64,6 +64,24 @@ export interface ComputedSafeZoneLayout {
   guides: SafeZoneGuide[];
 }
 
+export interface SafeZoneReservationOptions {
+  /** Desktop: chừa lề trái 10% cho icon desktop */
+  reserveDesktopIcons: boolean;
+  /** Mobile / Fold Cover: chừa vùng trên 24-28% cho đồng hồ Lockscreen */
+  reserveTopClock: boolean;
+  /** Desktop / Mobile / Fold: chừa cạnh dưới 7-8% cho Taskbar / Dock */
+  reserveBottomBar: boolean;
+  /** Fold Inner: chừa rãnh bản lề giữa 5% */
+  reserveFoldHinge: boolean;
+}
+
+export const DEFAULT_SAFE_ZONE_RESERVATIONS: SafeZoneReservationOptions = {
+  reserveDesktopIcons: true,
+  reserveTopClock: true,
+  reserveBottomBar: true,
+  reserveFoldHinge: true,
+};
+
 export interface QuotePreset {
   id: string;
   label: string;
@@ -263,14 +281,29 @@ export function getDeviceGroupById(id: DeviceGroupId): DeviceGroupConfig {
  * and preview-only safe zone guide rectangles.
  */
 export function computeSafeZoneLayout(
-  preset: WallpaperPreset
+  preset: WallpaperPreset,
+  reservations: SafeZoneReservationOptions = DEFAULT_SAFE_ZONE_RESERVATIONS
 ): ComputedSafeZoneLayout {
   const { width: w, height: h, safeZone, layoutKind } = preset;
 
-  const top = Math.round(h * safeZone.topPct);
+  const isDesktop = layoutKind === "desktop_4x3";
+  const isMobileOrCover =
+    layoutKind === "mobile_2x6" || layoutKind === "fold_cover";
+
+  const effectiveTopPct =
+    isMobileOrCover && !reservations.reserveTopClock ? 0.05 : safeZone.topPct;
+  const effectiveLeftPct =
+    isDesktop && !reservations.reserveDesktopIcons
+      ? safeZone.rightPct
+      : safeZone.leftPct;
+  const effectiveBottomPct = !reservations.reserveBottomBar
+    ? 0.04
+    : safeZone.bottomPct;
+
+  const top = Math.round(h * effectiveTopPct);
   const right = Math.round(w * safeZone.rightPct);
-  const bottom = Math.round(h * safeZone.bottomPct);
-  const left = Math.round(w * safeZone.leftPct);
+  const bottom = Math.round(h * effectiveBottomPct);
+  const left = Math.round(w * effectiveLeftPct);
 
   const contentRect: Rect = {
     x: left,
@@ -281,40 +314,49 @@ export function computeSafeZoneLayout(
 
   const guides: SafeZoneGuide[] = [];
 
-  if (layoutKind === "desktop_4x3") {
-    guides.push({
-      id: "desktop_icons",
-      label: `Vùng icon Desktop (${Math.round(safeZone.leftPct * 100)}%)`,
-      rect: { x: 0, y: 0, width: left, height: h - bottom },
-      tone: "warning",
-    });
-    guides.push({
-      id: "taskbar",
-      label: `Thanh Taskbar (${Math.round(safeZone.bottomPct * 100)}%)`,
-      rect: { x: 0, y: h - bottom, width: w, height: bottom },
-      tone: "danger",
-    });
+  if (isDesktop) {
+    if (reservations.reserveDesktopIcons) {
+      guides.push({
+        id: "desktop_icons",
+        label: `Vùng icon Desktop (${Math.round(safeZone.leftPct * 100)}%)`,
+        rect: { x: 0, y: 0, width: left, height: h - bottom },
+        tone: "warning",
+      });
+    }
+    if (reservations.reserveBottomBar) {
+      guides.push({
+        id: "taskbar",
+        label: `Thanh Taskbar (${Math.round(safeZone.bottomPct * 100)}%)`,
+        rect: { x: 0, y: h - bottom, width: w, height: bottom },
+        tone: "danger",
+      });
+    }
     return { contentRect, guides };
   }
 
-  if (layoutKind === "mobile_2x6" || layoutKind === "fold_cover") {
-    guides.push({
-      id: "lockscreen_clock",
-      label: `Đồng hồ Lockscreen (${Math.round(safeZone.topPct * 100)}%)`,
-      rect: { x: 0, y: 0, width: w, height: top },
-      tone: "warning",
-    });
-    guides.push({
-      id: "mobile_dock",
-      label: `Dock / Thanh điều hướng (${Math.round(safeZone.bottomPct * 100)}%)`,
-      rect: { x: 0, y: h - bottom, width: w, height: bottom },
-      tone: "danger",
-    });
+  if (isMobileOrCover) {
+    if (reservations.reserveTopClock) {
+      guides.push({
+        id: "lockscreen_clock",
+        label: `Đồng hồ Lockscreen (${Math.round(safeZone.topPct * 100)}%)`,
+        rect: { x: 0, y: 0, width: w, height: top },
+        tone: "warning",
+      });
+    }
+    if (reservations.reserveBottomBar) {
+      guides.push({
+        id: "mobile_dock",
+        label: `Dock / Thanh điều hướng (${Math.round(safeZone.bottomPct * 100)}%)`,
+        rect: { x: 0, y: h - bottom, width: w, height: bottom },
+        tone: "danger",
+      });
+    }
     return { contentRect, guides };
   }
 
-  // Fold inner (~6:5) with mandatory 5% vertical center hinge gutter
-  const gutterPct = safeZone.centerGutterPct ?? 0.05;
+  // Fold inner (~6:5) with optional 5% vertical center hinge gutter
+  const baseGutterPct = safeZone.centerGutterPct ?? 0.05;
+  const gutterPct = reservations.reserveFoldHinge ? baseGutterPct : 0.012;
   const gutterWidth = Math.round(w * gutterPct);
   const gutterX = Math.round((w - gutterWidth) / 2);
 
@@ -340,18 +382,22 @@ export function computeSafeZoneLayout(
     height: contentRect.height,
   };
 
-  guides.push({
-    id: "fold_hinge",
-    label: `Bản lề gập Fold (${Math.round(gutterPct * 100)}%)`,
-    rect: hingeGutterRect,
-    tone: "danger",
-  });
-  guides.push({
-    id: "fold_dock",
-    label: `Thanh tác vụ (${Math.round(safeZone.bottomPct * 100)}%)`,
-    rect: { x: 0, y: h - bottom, width: w, height: bottom },
-    tone: "warning",
-  });
+  if (reservations.reserveFoldHinge) {
+    guides.push({
+      id: "fold_hinge",
+      label: `Bản lề gập Fold (${Math.round(baseGutterPct * 100)}%)`,
+      rect: hingeGutterRect,
+      tone: "danger",
+    });
+  }
+  if (reservations.reserveBottomBar) {
+    guides.push({
+      id: "fold_dock",
+      label: `Thanh tác vụ (${Math.round(safeZone.bottomPct * 100)}%)`,
+      rect: { x: 0, y: h - bottom, width: w, height: bottom },
+      tone: "warning",
+    });
+  }
 
   return {
     contentRect,

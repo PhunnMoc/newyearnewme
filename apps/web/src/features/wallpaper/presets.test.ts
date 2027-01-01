@@ -122,6 +122,35 @@ describe("computeSafeZoneLayout", () => {
     ).toBeLessThanOrEqual(1);
     expect(fold.guides.some((g) => g.id === "fold_hinge")).toBe(true);
   });
+
+  it("expands contentRect and removes guides when safe-zone reservations are disabled", () => {
+    const desktopNoZones = computeSafeZoneLayout(WALLPAPER_PRESETS.desktop_fhd, {
+      reserveDesktopIcons: false,
+      reserveTopClock: true,
+      reserveBottomBar: false,
+      reserveFoldHinge: true,
+    });
+    expect(desktopNoZones.contentRect.x).toBe(Math.round(1920 * 0.04));
+    expect(desktopNoZones.guides).toHaveLength(0);
+
+    const mobileNoClock = computeSafeZoneLayout(WALLPAPER_PRESETS.mobile_9_20, {
+      reserveDesktopIcons: true,
+      reserveTopClock: false,
+      reserveBottomBar: true,
+      reserveFoldHinge: true,
+    });
+    expect(mobileNoClock.contentRect.y).toBe(Math.round(2400 * 0.05));
+    expect(mobileNoClock.guides.map((g) => g.id)).toEqual(["mobile_dock"]);
+
+    const foldNoHinge = computeSafeZoneLayout(WALLPAPER_PRESETS.fold_inner_6_5, {
+      reserveDesktopIcons: true,
+      reserveTopClock: true,
+      reserveBottomBar: false,
+      reserveFoldHinge: false,
+    });
+    expect(foldNoHinge.hingeGutterRect!.width).toBe(Math.round(1812 * 0.012));
+    expect(foldNoHinge.guides).toHaveLength(0);
+  });
 });
 
 describe("text truncation and wrapping helpers", () => {

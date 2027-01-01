@@ -20,6 +20,7 @@ import com.phunnmoc.newyearnewme.domain.StudyInboxItem
 import com.phunnmoc.newyearnewme.domain.StudyOutputType
 import com.phunnmoc.newyearnewme.domain.StudySession
 import com.phunnmoc.newyearnewme.domain.UserSettings
+import com.phunnmoc.newyearnewme.domain.VariableSavingEntry
 import com.phunnmoc.newyearnewme.domain.WeeklyHealthLog
 import com.phunnmoc.newyearnewme.domain.YearlyGoal
 import com.phunnmoc.newyearnewme.widget.refreshAllChronicleWidgets
@@ -34,6 +35,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.UUID
+import kotlin.math.roundToLong
 
 @Serializable
 data class PlannerState(
@@ -44,6 +46,15 @@ data class PlannerState(
     val studySessions: List<StudySession> = emptyList(),
     val weeklyHealth: List<WeeklyHealthLog> = emptyList(),
     val monthlySavings: List<MonthlySavingLog> = emptyList(),
+    val isDarkTheme: Boolean = true,
+    val planYear: Int = 2026,
+    val monthlyIncomeMillions: Double = 32.0,
+    val livingCostMillions: Double = 10.0,
+    val variableEntries: List<VariableSavingEntry> = emptyList(),
+    val studiedToday60m: Boolean = true,
+    val remindDailyCheckIn: Boolean = true,
+    val remindLightReview: Boolean = true,
+    val enableQuickVariableWidget: Boolean = true,
 )
 
 /**
@@ -71,6 +82,12 @@ class PlannerRepository(
 
     val isSignedIn: Boolean
         get() = !firebase.isConfigured || firebase.currentUid != null
+
+    val currentUserName: String
+        get() = firebase.auth?.currentUser?.displayName?.takeIf { it.isNotBlank() } ?: "Minh Nguyễn"
+
+    val currentUserEmail: String
+        get() = firebase.auth?.currentUser?.email?.takeIf { it.isNotBlank() } ?: "minh.nguyen@gmail.com"
 
     suspend fun initialize() {
         if (firebase.isConfigured && firebase.currentUid != null) {
@@ -231,7 +248,7 @@ class PlannerRepository(
     suspend fun addQuickGoal(title: String, month: Int, category: GoalCategory) {
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
-        val year = LocalDate.now().year
+        val year = _state.value.planYear
         val id = "g-${UUID.randomUUID().toString().take(8)}"
         val goal = YearlyGoal(
             id = id,
@@ -434,6 +451,108 @@ class PlannerRepository(
         }
     }
 
+    // --- Stitch UI Preferences, Quick Check-in & Saving Variable Widget ---
+    suspend fun toggleDarkTheme() {
+        updateState { it.copy(isDarkTheme = !it.isDarkTheme) }
+    }
+
+    suspend fun setDarkTheme(dark: Boolean) {
+        updateState { it.copy(isDarkTheme = dark) }
+    }
+
+    suspend fun setPlanYear(year: Int) {
+        val clamped = year.coerceIn(2000, 2100)
+        updateState { it.copy(planYear = clamped) }
+    }
+
+    suspend fun toggleStudiedToday() {
+        updateState { it.copy(studiedToday60m = !it.studiedToday60m) }
+    }
+
+    suspend fun updateLivingCost(millions: Double) {
+        val safeMillions = millions.coerceAtLeast(0.0)
+        val today = LocalDate.now()
+        val year = _state.value.planYear
+        val month = today.monthValue
+        val monthKey = "$year-${month.toString().padStart(2, '0')}"
+
+        updateState { cur ->
+            val updated = cur.copy(livingCostMillions = safeMillions)
+            recalculateCurrentMonthSaving(updated, year, month, monthKey)
+        }
+    }
+
+    suspend fun addVariableSavingEntry(note: String, deltaMillions: Double) {
+        if (deltaMillions == 0.0) return
+        val today = LocalDate.now()
+        val year = _state.value.planYear
+        val month = today.monthValue
+        val monthKey = "$year-${month.toString().padStart(2, '0')}"
+        val cleanNote = note.trim().ifEmpty {
+            if (deltaMillions > 0) "Thu thêm" else "Phát sinh"
+        }
+        val entry = VariableSavingEntry(
+            id = "ve-${UUID.randomUUID().toString().take(8)}",
+            monthKey = monthKey,
+            note = cleanNote,
+            deltaMillions = deltaMillions,
+            createdAtEpochMs = System.currentTimeMillis(),
+        )
+        updateState { cur ->
+            val updated = cur.copy(variableEntries = listOf(entry) + cur.variableEntries)
+            recalculateCurrentMonthSaving(updated, year, month, monthKey)
+        }
+    }
+
+    suspend fun toggleReminder(key: String) {
+        updateState { cur ->
+            when (key) {
+                "daily_checkin" -> cur.copy(remindDailyCheckIn = !cur.remindDailyCheckIn)
+                "light_review" -> cur.copy(remindLightReview = !cur.remindLightReview)
+                "quick_variable_widget" -> cur.copy(enableQuickVariableWidget = !cur.enableQuickVariableWidget)
+                else -> cur
+            }
+        }
+    }
+
+    suspend fun signOut() {
+        runCatching { firebase.auth?.signOut() }
+        syncWidgetSnapshot(_state.value, pushGlanceUpdate = true)
+    }
+
+    private fun recalculateCurrentMonthSaving(
+        state: PlannerState,
+        year: Int,
+        month: Int,
+        monthKey: String,
+    ): PlannerState {
+        val monthVarMillions = state.variableEntries
+            .filter { it.monthKey == monthKey }
+            .sumOf { it.deltaMillions }
+        val incomeVnd = (state.monthlyIncomeMillions * 1_000_000.0).roundToLong()
+        val fixedVnd = (state.livingCostMillions * 1_000_000.0).roundToLong()
+        // Negative variable delta increases otherExpenses; positive reduces it (or adds to net saved).
+        val netSavedVnd = ((state.monthlyIncomeMillions - state.livingCostMillions + monthVarMillions) * 1_000_000.0)
+            .roundToLong()
+        val otherExpensesVnd = (incomeVnd - fixedVnd - netSavedVnd).coerceAtLeast(0L)
+        val thresholds = state.settings.savingRanks
+        val rank = SavingRankCalculator.rank(netSavedVnd, thresholds)
+        val log = MonthlySavingLog(
+            monthKey = monthKey,
+            year = year,
+            month = month,
+            income = incomeVnd,
+            fixedExpensesSnapshot = state.settings.fixedExpenses,
+            fixedExpensesTotal = fixedVnd,
+            otherExpenses = otherExpensesVnd,
+            savedAmount = netSavedVnd,
+            standardThresholdSnapshot = thresholds.gold,
+            rankSnapshot = rank,
+        )
+        val nextSavings = state.monthlySavings.filterNot { it.monthKey == monthKey } + log
+        return state.copy(monthlySavings = nextSavings.sortedBy { it.month })
+    }
+
     private suspend fun updateState(reducer: (PlannerState) -> PlannerState) {
         val next = reducer(_state.value)
         _state.value = next
@@ -462,7 +581,7 @@ class PlannerRepository(
     ): WidgetSnapshot {
         val today = LocalDate.now()
         val todayStr = today.format(DateTimeFormatter.ISO_LOCAL_DATE)
-        val year = today.year
+        val year = state.planYear
         val month = today.monthValue
         val weekInfo = IsoWeek.fromDate(today)
         val nowMs = System.currentTimeMillis()
@@ -545,19 +664,30 @@ class PlannerRepository(
         val today = LocalDate.now()
         val year = today.year
         val month = today.monthValue
+        val currentMonthKey = "$year-${month.toString().padStart(2, '0')}"
         val weekInfo = IsoWeek.fromDate(today)
         val prev1 = IsoWeek.previousWeekKey(weekInfo.weekKey)
         val prev2 = IsoWeek.previousWeekKey(prev1)
         val weekDates = IsoWeek.weekDates(weekInfo.weekKey)
-        val pastDueMs = System.currentTimeMillis() - 2 * 86_400_000L
+        val nowMs = System.currentTimeMillis()
+        val pastDueMs = nowMs - 2 * 86_400_000L
 
         val fixed = listOf(
             FixedExpenseItem("fe-1", "Tiền nhà", 5_500_000L),
-            FixedExpenseItem("fe-2", "Điện nước & Internet", 1_200_000L),
+            FixedExpenseItem("fe-2", "Điện nước & Internet", 1_500_000L),
             FixedExpenseItem("fe-3", "Gửi gia đình", 3_000_000L),
         )
         return PlannerState(
             settings = UserSettings(fixedExpenses = fixed),
+            planYear = year,
+            isDarkTheme = true,
+            monthlyIncomeMillions = 32.0,
+            livingCostMillions = 10.0,
+            studiedToday60m = true,
+            variableEntries = listOf(
+                VariableSavingEntry("ve-1", currentMonthKey, "Ăn ngoài", -0.2, nowMs - 3_600_000L),
+                VariableSavingEntry("ve-2", currentMonthKey, "Di chuyển & phát sinh", -1.3, nowMs - 86_400_000L),
+            ),
             goals = listOf(
                 YearlyGoal("g1", year, 1, "Chốt OKR năm & thiết lập thói quen", GoalCategory.OTHER, GoalStatus.DONE),
                 YearlyGoal("g2", year, 2, "IELTS Reading Mock 7.5", GoalCategory.STUDY, GoalStatus.DONE),
@@ -566,8 +696,27 @@ class PlannerRepository(
                 YearlyGoal("g5", year, month, "Duy trì Gym 3 buổi/tuần", GoalCategory.HEALTH, GoalStatus.IN_PROGRESS),
             ),
             studyCards = listOf(
-                StudyCard("sc-1", "f-cert", "System Design: Caching & CDN", KanbanColumn.LEARNING),
-                StudyCard("sc-2", "f-lang", "IELTS Speaking Part 2", KanbanColumn.LEARNING),
+                StudyCard(
+                    id = "sc-1",
+                    folderId = "f-cert",
+                    title = "System Design: Caching & CDN",
+                    column = KanbanColumn.LEARNING,
+                    outputType = StudyOutputType.MINI_PROJECT,
+                ),
+                StudyCard(
+                    id = "sc-2",
+                    folderId = "f-lang",
+                    title = "IELTS Speaking Part 2",
+                    column = KanbanColumn.LEARNING,
+                    outputType = StudyOutputType.DEMO,
+                ),
+                StudyCard(
+                    id = "sc-4",
+                    folderId = "f-design",
+                    title = "Design Tokens & Editorial Grid",
+                    column = KanbanColumn.LEARNING,
+                    outputType = StudyOutputType.SUMMARY,
+                ),
                 StudyCard(
                     id = "sc-3",
                     folderId = "f-books",
@@ -578,13 +727,24 @@ class PlannerRepository(
                     nextReviewAtEpochMs = pastDueMs,
                     reviewIntervalDays = 30,
                 ),
+                StudyCard(
+                    id = "sc-5",
+                    folderId = "f-cert",
+                    title = "Consistent Hashing & Sharding",
+                    column = KanbanColumn.MASTERED,
+                    outputType = StudyOutputType.SUMMARY,
+                    outputNote = "Ring hash và virtual nodes",
+                    nextReviewAtEpochMs = pastDueMs - 86_400_000L,
+                    reviewIntervalDays = 30,
+                ),
             ),
             studyInbox = listOf(
                 StudyInboxItem("in-1", "Bài viết Jetpack Glance SizeMode.Responsive", "android", InboxStatus.PENDING),
             ),
             studySessions = listOf(
-                StudySession("ss-1", "sc-1", "System Design: Caching & CDN", "amber", weekInfo.weekKey, weekDates[1], true),
-                StudySession("ss-2", "sc-2", "IELTS Speaking Part 2", "blue", weekInfo.weekKey, weekDates[3], false),
+                StudySession("ss-1", "sc-1", "System Design: Caching & CDN", "amber", weekInfo.weekKey, weekDates[0], true),
+                StudySession("ss-2", "sc-2", "IELTS Speaking Part 2", "blue", weekInfo.weekKey, weekDates[2], false),
+                StudySession("ss-3", "sc-4", "Design Tokens & Editorial Grid", "purple", weekInfo.weekKey, weekDates[4], false),
             ),
             weeklyHealth = listOf(
                 WeeklyHealthLog(prev2, year, IsoWeek.parseKey(prev2)!!.second, gymCount = 3, eatingOutCount = 1, weightKg = 68.9, hasCheckedIn = true),
@@ -592,10 +752,11 @@ class PlannerRepository(
                 WeeklyHealthLog(weekInfo.weekKey, weekInfo.isoYear, weekInfo.isoWeek, gymCount = 2, eatingOutCount = 0, weightKg = 68.2, hasCheckedIn = true),
             ),
             monthlySavings = listOf(
-                MonthlySavingLog("$year-01", year, 1, 28_000_000L, fixed, 9_700_000L, 2_300_000L, 16_000_000L, 10_000_000L, SavingRank.SILVER),
-                MonthlySavingLog("$year-02", year, 2, 25_000_000L, fixed, 9_700_000L, 3_300_000L, 12_000_000L, 10_000_000L, SavingRank.BRONZE),
-                MonthlySavingLog("$year-03", year, 3, 36_000_000L, fixed, 9_700_000L, 4_300_000L, 22_000_000L, 10_000_000L, SavingRank.GOLD),
-            ),
+                MonthlySavingLog("$year-01", year, 1, 28_000_000L, fixed, 10_000_000L, 2_000_000L, 16_000_000L, 10_000_000L, SavingRank.SILVER),
+                MonthlySavingLog("$year-02", year, 2, 25_000_000L, fixed, 10_000_000L, 3_000_000L, 12_000_000L, 10_000_000L, SavingRank.BRONZE),
+                MonthlySavingLog("$year-03", year, 3, 36_000_000L, fixed, 10_000_000L, 4_000_000L, 22_000_000L, 10_000_000L, SavingRank.GOLD),
+                MonthlySavingLog(currentMonthKey, year, month, 32_000_000L, fixed, 10_000_000L, 1_500_000L, 20_500_000L, 20_000_000L, SavingRank.GOLD),
+            ).distinctBy { it.monthKey }.sortedBy { it.month },
         )
     }
 
