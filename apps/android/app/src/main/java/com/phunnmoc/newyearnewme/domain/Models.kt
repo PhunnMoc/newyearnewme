@@ -127,3 +127,13 @@ data class MonthlySavingLog(
     val standardThresholdSnapshot: Long,
     val rankSnapshot: SavingRank,
 )
+
+@Serializable
+data class VariableSavingEntry(
+    val id: String,
+    val monthKey: String,
+    val note: String,
+    val deltaMillions: Double,
+    val createdAtEpochMs: Long = 0L,
+)
+

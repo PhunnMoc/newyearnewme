@@ -22,17 +22,22 @@ private val Context.chronicleDataStore: DataStore<Preferences> by preferencesDat
 
 object ChronicleDeepLinks {
     const val SCHEME = "newyearnewme"
+    const val TODAY = "newyearnewme://today"
     const val HOME = "newyearnewme://home"
     const val STUDY = "newyearnewme://study"
     const val HEALTH = "newyearnewme://health"
     const val SAVING = "newyearnewme://saving"
+    const val SETTINGS = "newyearnewme://settings"
 
     fun routeFromUri(uri: String?): String = when {
-        uri == null -> "home"
+        uri == null -> "today"
+        uri.contains("today", ignoreCase = true) -> "today"
+        uri.contains("home", ignoreCase = true) -> "home"
         uri.contains("study", ignoreCase = true) -> "study"
         uri.contains("health", ignoreCase = true) -> "health"
         uri.contains("saving", ignoreCase = true) -> "saving"
-        else -> "home"
+        uri.contains("settings", ignoreCase = true) -> "settings"
+        else -> "today"
     }
 }
 

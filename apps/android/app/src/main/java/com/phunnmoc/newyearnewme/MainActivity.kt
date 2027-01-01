@@ -9,10 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.phunnmoc.newyearnewme.data.ChronicleDeepLinks
 import com.phunnmoc.newyearnewme.ui.ChronicleAppRoot
-import com.phunnmoc.newyearnewme.ui.theme.ChronicleTheme
 
 class MainActivity : ComponentActivity() {
-    private var targetRoute by mutableStateOf("home")
+    private var targetRoute by mutableStateOf("today")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,12 +19,10 @@ class MainActivity : ComponentActivity() {
         val app = application as ChronicleApp
 
         setContent {
-            ChronicleTheme {
-                ChronicleAppRoot(
-                    repository = app.repository,
-                    initialRoute = targetRoute,
-                )
-            }
+            ChronicleAppRoot(
+                repository = app.repository,
+                initialRoute = targetRoute,
+            )
         }
     }
 

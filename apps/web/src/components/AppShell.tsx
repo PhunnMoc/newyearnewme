@@ -8,7 +8,6 @@ import {
   CloudCheck,
   Dumbbell,
   LayoutGrid,
-  LogIn,
   LogOut,
   Moon,
   PiggyBank,
@@ -19,6 +18,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useYear } from "@/contexts/YearContext";
+import { GoogleLoginView } from "./GoogleLoginView";
 
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: LayoutGrid },
@@ -52,35 +52,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (configured && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background px-6">
-        <div className="w-full max-w-md rounded-md border border-outline-variant bg-surface-container p-8">
-          <div className="mb-6">
-            <p className="tabular-metric text-xs uppercase tracking-widest text-on-surface-variant">
-              Chronicle · {year}
-            </p>
-            <h1 className="font-editorial mt-2 text-3xl font-semibold text-on-surface">
-              Yearly Goal &amp; Habit Planner
-            </h1>
-            <p className="mt-2 text-sm text-on-surface-variant">
-              Đăng nhập bằng Google để đồng bộ kế hoạch 12 tháng, Kanban học
-              tập, sức khỏe và tiết kiệm giữa Web &amp; Android.
-            </p>
-          </div>
-          {error && (
-            <div className="mb-4 rounded border border-error/40 bg-error-container px-3 py-2 text-xs text-on-error-container">
-              {error}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={signInWithGoogle}
-            className="flex w-full items-center justify-center gap-2 rounded bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 cursor-pointer"
-          >
-            <LogIn className="h-4 w-4" />
-            Đăng nhập bằng Google
-          </button>
-        </div>
-      </div>
+      <GoogleLoginView
+        year={year}
+        error={error}
+        onSignIn={signInWithGoogle}
+      />
     );
   }
 
