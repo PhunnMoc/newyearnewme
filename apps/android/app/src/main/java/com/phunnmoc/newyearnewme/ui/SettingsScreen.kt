@@ -42,21 +42,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.phunnmoc.newyearnewme.R
+import com.phunnmoc.newyearnewme.data.AppLanguage
 import com.phunnmoc.newyearnewme.data.PlannerState
 import com.phunnmoc.newyearnewme.ui.theme.ChronicleType
 import com.phunnmoc.newyearnewme.ui.theme.LocalChroniclePalette
 
 /**
  * Tab 5: Aligned 1-to-1 with Stitch screen `15_android_settings_body.html`:
- * - Header: `newyearnewme · {planYear}` + Serif `Cài đặt` + green `Đã đồng bộ` pill + 48dp Dark/Light toggle
- * - Section 1: Tài khoản Google (avatar, name/email, Đồng bộ ngay & Đổi tài khoản)
- * - Section 2: Giao diện & Năm mặc định (Nền tối / Nền sáng + Năm kế hoạch input + Lưu)
- * - Section 3: Nhắc nhở & Widget (3 divided toggle rows)
- * - Section 4: Full-width 24dp red-bordered `Đăng xuất tài khoản` button
+ * - Header: `newyearnewme · {planYear}` + Serif Settings + green Synced pill + 48dp Dark/Light toggle
+ * - Section 1: Google Account (avatar, name/email, Sync now & Switch account)
+ * - Section 2: Appearance, Language & Default Year (Dark / Light + EN / VI / System + Plan year input + Save)
+ * - Section 3: Reminders & Widgets (3 divided toggle rows)
+ * - Section 4: Full-width 24dp red-bordered Sign out button
  */
 @Composable
 fun SettingsScreen(
@@ -64,6 +67,8 @@ fun SettingsScreen(
     userName: String,
     userEmail: String,
     isFirebaseConfigured: Boolean,
+    currentLanguage: AppLanguage,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onToggleTheme: () -> Unit,
     onSetDarkTheme: (Boolean) -> Unit,
     onSavePlanYear: (Int) -> Unit,
@@ -74,7 +79,11 @@ fun SettingsScreen(
 ) {
     val palette = LocalChroniclePalette.current
     var yearInput by remember(state.planYear) { mutableStateOf(state.planYear.toString()) }
-    var statusPill by remember { mutableStateOf("Đã đồng bộ") }
+    val syncedLabel = stringResource(R.string.settings_status_synced)
+    val signedOutLabel = stringResource(R.string.settings_status_signed_out)
+    val syncNoticeLabel = stringResource(R.string.settings_sync_notice)
+    val switchPreviewNotice = stringResource(R.string.settings_switch_preview_notice)
+    var statusPill by remember(syncedLabel) { mutableStateOf(syncedLabel) }
     var accountNotice by remember { mutableStateOf<String?>(null) }
 
     val initials = remember(userName) {
@@ -94,8 +103,8 @@ fun SettingsScreen(
         // Header
         item {
             ChronicleHeader(
-                eyebrow = "newyearnewme · ${state.planYear}",
-                title = "Cài đặt",
+                eyebrow = stringResource(R.string.settings_eyebrow, state.planYear),
+                title = stringResource(R.string.settings_title),
                 trailing = {
                     Box(
                         modifier = Modifier
@@ -114,7 +123,7 @@ fun SettingsScreen(
             )
         }
 
-        // Section 1: Tài khoản Google
+        // Section 1: Google Account
         item {
             ChronicleCard {
                 Row(
@@ -122,9 +131,16 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Tài khoản Google", style = ChronicleType.TitleMd, color = palette.onSurface)
                     Text(
-                        text = if (isFirebaseConfigured) "Đang liên kết" else "Chế độ Preview",
+                        text = stringResource(R.string.settings_google_title),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = stringResource(
+                            if (isFirebaseConfigured) R.string.settings_google_linked
+                            else R.string.settings_google_preview
+                        ),
                         style = ChronicleType.MonoSm,
                         color = palette.success,
                     )
@@ -187,8 +203,8 @@ fun SettingsScreen(
                             .border(1.dp, palette.outlineVariant, RoundedCornerShape(12.dp))
                             .clickable {
                                 onSyncNow()
-                                statusPill = "Đã đồng bộ"
-                                accountNotice = "Đã làm mới dữ liệu & cập nhật 4 Widgets."
+                                statusPill = syncedLabel
+                                accountNotice = syncNoticeLabel
                             }
                             .padding(horizontal = 10.dp),
                         horizontalArrangement = Arrangement.Center,
@@ -201,7 +217,11 @@ fun SettingsScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Box(Modifier.width(6.dp))
-                        Text("Đồng bộ ngay", style = ChronicleType.LabelSm, color = palette.onSurface)
+                        Text(
+                            text = stringResource(R.string.settings_sync_now),
+                            style = ChronicleType.LabelSm,
+                            color = palette.onSurface,
+                        )
                     }
 
                     Box(
@@ -215,13 +235,17 @@ fun SettingsScreen(
                                 if (isFirebaseConfigured) {
                                     onSwitchAccount()
                                 } else {
-                                    accountNotice = "Thêm google-services.json để liên kết Google Account thật."
+                                    accountNotice = switchPreviewNotice
                                 }
                             }
                             .padding(horizontal = 10.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("Đổi tài khoản", style = ChronicleType.LabelSm, color = palette.onSurface)
+                        Text(
+                            text = stringResource(R.string.settings_switch_account),
+                            style = ChronicleType.LabelSm,
+                            color = palette.onSurface,
+                        )
                     }
                 }
 
@@ -235,10 +259,14 @@ fun SettingsScreen(
             }
         }
 
-        // Section 2: Giao diện & Năm mặc định
+        // Section 2: Appearance, Language & Default Year
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Giao diện & Năm mặc định", style = ChronicleType.TitleMd, color = palette.onSurface)
+                Text(
+                    text = stringResource(R.string.settings_appearance_title),
+                    style = ChronicleType.TitleMd,
+                    color = palette.onSurface,
+                )
 
                 ChronicleCard {
                     Row(
@@ -246,14 +274,14 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         ThemeChoiceButton(
-                            label = "Nền tối",
+                            label = stringResource(R.string.settings_theme_dark),
                             icon = Icons.Outlined.DarkMode,
                             selected = state.isDarkTheme,
                             onClick = { onSetDarkTheme(true) },
                             modifier = Modifier.weight(1f),
                         )
                         ThemeChoiceButton(
-                            label = "Nền sáng",
+                            label = stringResource(R.string.settings_theme_light),
                             icon = Icons.Outlined.LightMode,
                             selected = !state.isDarkTheme,
                             onClick = { onSetDarkTheme(false) },
@@ -263,11 +291,40 @@ fun SettingsScreen(
 
                     HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
 
+                    // Language Selector (English Default / Tiếng Việt / System default)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = stringResource(R.string.settings_language_label),
+                            style = ChronicleType.BodySm,
+                            color = palette.onSurfaceVariant,
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            LanguageChoiceRow(
+                                label = stringResource(R.string.settings_language_en),
+                                selected = currentLanguage == AppLanguage.ENGLISH,
+                                onClick = { onSelectLanguage(AppLanguage.ENGLISH) },
+                            )
+                            LanguageChoiceRow(
+                                label = stringResource(R.string.settings_language_vi),
+                                selected = currentLanguage == AppLanguage.VIETNAMESE,
+                                onClick = { onSelectLanguage(AppLanguage.VIETNAMESE) },
+                            )
+                            LanguageChoiceRow(
+                                label = stringResource(R.string.settings_language_system),
+                                selected = currentLanguage == AppLanguage.SYSTEM,
+                                onClick = { onSelectLanguage(AppLanguage.SYSTEM) },
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
+
+                    val savedYearFmt = stringResource(R.string.settings_status_saved_year, yearInput.toIntOrNull() ?: state.planYear)
                     val saveYearAction: () -> Unit = {
                         yearInput.toIntOrNull()?.let { parsed ->
                             if (parsed in 2000..2100) {
                                 onSavePlanYear(parsed)
-                                statusPill = "Đã lưu $parsed"
+                                statusPill = savedYearFmt
                             }
                         }
                     }
@@ -278,7 +335,7 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Năm kế hoạch",
+                            text = stringResource(R.string.settings_plan_year_label),
                             style = ChronicleType.BodySm,
                             color = palette.onSurfaceVariant,
                         )
@@ -319,7 +376,11 @@ fun SettingsScreen(
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("Lưu", style = ChronicleType.LabelSm, color = palette.onPrimary)
+                                Text(
+                                    text = stringResource(R.string.common_save),
+                                    style = ChronicleType.LabelSm,
+                                    color = palette.onPrimary,
+                                )
                             }
                         }
                     }
@@ -327,10 +388,14 @@ fun SettingsScreen(
             }
         }
 
-        // Section 3: Nhắc nhở & Widget
+        // Section 3: Reminders & Widgets
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Nhắc nhở & Widget", style = ChronicleType.TitleMd, color = palette.onSurface)
+                Text(
+                    text = stringResource(R.string.settings_reminders_title),
+                    style = ChronicleType.TitleMd,
+                    color = palette.onSurface,
+                )
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -342,22 +407,22 @@ fun SettingsScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         ReminderRow(
-                            title = "Check-in cuối ngày",
-                            subtitle = "Nhắc lúc 21:30 nếu chưa check-in",
+                            title = stringResource(R.string.settings_rem_daily_title),
+                            subtitle = stringResource(R.string.settings_rem_daily_sub),
                             checked = state.remindDailyCheckIn,
                             onToggle = { onToggleReminder("daily_checkin") },
                         )
                         HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
                         ReminderRow(
-                            title = "Ôn tập nhẹ (30 / 60 ngày)",
-                            subtitle = "Đưa Topic cũ vào hàng đợi tuần",
+                            title = stringResource(R.string.settings_rem_review_title),
+                            subtitle = stringResource(R.string.settings_rem_review_sub),
                             checked = state.remindLightReview,
                             onToggle = { onToggleReminder("light_review") },
                         )
                         HorizontalDivider(thickness = 1.dp, color = palette.outlineVariant)
                         ReminderRow(
-                            title = "Widget Biến động nhanh",
-                            subtitle = "Cập nhật thẳng vào Tích lũy ròng",
+                            title = stringResource(R.string.settings_rem_var_title),
+                            subtitle = stringResource(R.string.settings_rem_var_sub),
                             checked = state.enableQuickVariableWidget,
                             onToggle = { onToggleReminder("quick_variable_widget") },
                         )
@@ -366,7 +431,7 @@ fun SettingsScreen(
             }
         }
 
-        // Section 4: Đăng xuất tài khoản
+        // Section 4: Sign out
         item {
             Row(
                 modifier = Modifier
@@ -376,7 +441,7 @@ fun SettingsScreen(
                     .border(1.dp, palette.error, RoundedCornerShape(24.dp))
                     .clickable {
                         onSignOut()
-                        statusPill = "Đã đăng xuất"
+                        statusPill = signedOutLabel
                     }
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
@@ -390,11 +455,50 @@ fun SettingsScreen(
                 )
                 Box(Modifier.width(8.dp))
                 Text(
-                    text = "Đăng xuất tài khoản",
+                    text = stringResource(R.string.settings_sign_out),
                     style = ChronicleType.LabelLg,
                     color = palette.error,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun LanguageChoiceRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val palette = LocalChroniclePalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) palette.surfaceHigh else palette.surfaceLow)
+            .border(
+                1.dp,
+                if (selected) palette.primary else palette.outlineVariant,
+                RoundedCornerShape(12.dp),
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = ChronicleType.LabelSm,
+            color = palette.onSurface,
+        )
+        if (selected) {
+            Icon(
+                imageVector = Icons.Outlined.Check,
+                contentDescription = null,
+                tint = palette.primary,
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }

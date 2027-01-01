@@ -12,6 +12,7 @@ import {
   Sparkles,
   Utensils,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import { EATING_OUT_WEEKLY_LIMIT, GYM_WEEKLY_TARGET } from "@/lib/domain";
 import type { WeeklyHealthLog } from "@/types/domain";
 
@@ -38,6 +39,7 @@ export function HabitCards({
   onAdjustEatingOut,
   onToggleCheckedIn,
 }: HabitCardsProps) {
+  const { t } = useLocale();
   const { gymCount, eatingOutCount, isFrozen, hasCheckedIn } = log;
 
   const gymMet = gymCount >= GYM_WEEKLY_TARGET;
@@ -47,7 +49,6 @@ export function HabitCards({
     !isFrozen && eatingOutCount === EATING_OUT_WEEKLY_LIMIT;
 
   const handleSlotClick = (slotNumber: number) => {
-    // Clicking the last completed circle toggles it off; otherwise sets count directly to that slot.
     if (gymCount === slotNumber) {
       onSetGymCount(slotNumber - 1);
     } else {
@@ -57,10 +58,10 @@ export function HabitCards({
 
   return (
     <section
-      aria-label="Thói quen tuần"
+      aria-label={t("health.habitsAria")}
       className="grid grid-cols-1 gap-4 lg:grid-cols-2"
     >
-      {/* Card 1: Tập Gym */}
+      {/* Card 1: Gym */}
       <article
         className={`flex flex-col justify-between rounded-md border p-5 transition-colors duration-150 ${
           isFrozen
@@ -79,10 +80,10 @@ export function HabitCards({
               </div>
               <div>
                 <h2 className="text-base font-semibold text-on-surface">
-                  Tập Gym
+                  {t("health.gymTitle")}
                 </h2>
                 <p className="text-xs text-on-surface-variant">
-                  Mục tiêu: {GYM_WEEKLY_TARGET} buổi / tuần
+                  {t("health.gymTarget", { target: GYM_WEEKLY_TARGET })}
                 </p>
               </div>
             </div>
@@ -95,7 +96,7 @@ export function HabitCards({
               }`}
             >
               <span aria-hidden="true">🔥</span>
-              {gymStreak} tuần liên tiếp
+              {t("health.streakWeeks", { count: gymStreak })}
             </span>
           </div>
 
@@ -106,28 +107,32 @@ export function HabitCards({
                 {gymCount}
               </span>
               <span className="tabular-metric text-base text-on-surface-variant">
-                / {GYM_WEEKLY_TARGET} buổi
+                {t("health.gymUnit", { target: GYM_WEEKLY_TARGET })}
               </span>
             </div>
 
             {isFrozen ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-[var(--pastel-blue-fg)]/30 bg-[var(--pastel-blue-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--pastel-blue-fg)]">
                 <Snowflake className="h-3 w-3" />
-                Tuần đóng băng
+                {t("health.weekFrozen")}
               </span>
             ) : gymExceeded ? (
               <span className="tabular-metric inline-flex items-center gap-1 rounded-full border border-cat-health/50 bg-[var(--pastel-green-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--pastel-green-fg)]">
                 <Sparkles className="h-3 w-3" />
-                Vượt mục tiêu +{gymCount - GYM_WEEKLY_TARGET}
+                {t("health.gymExceeded", {
+                  extra: gymCount - GYM_WEEKLY_TARGET,
+                })}
               </span>
             ) : gymMet ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-cat-health/40 bg-[var(--pastel-green-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--pastel-green-fg)]">
                 <Check className="h-3 w-3" />
-                Đạt mục tiêu tuần
+                {t("health.gymMet")}
               </span>
             ) : (
               <span className="tabular-metric rounded-full border border-outline-variant bg-surface-low px-2.5 py-0.5 text-xs text-on-surface-variant">
-                Còn {GYM_WEEKLY_TARGET - gymCount} buổi
+                {t("health.gymRemaining", {
+                  count: GYM_WEEKLY_TARGET - gymCount,
+                })}
               </span>
             )}
           </div>
@@ -142,7 +147,12 @@ export function HabitCards({
                   type="button"
                   onClick={() => handleSlotClick(slot)}
                   aria-pressed={completed}
-                  aria-label={`Buổi ${slot} — ${completed ? "đã hoàn thành" : "chưa hoàn thành"}`}
+                  aria-label={t("health.sessionAria", {
+                    slot,
+                    status: completed
+                      ? t("health.completed")
+                      : t("health.notCompleted"),
+                  })}
                   className={`group flex flex-col items-center justify-center gap-2 rounded-md border px-3 py-4 transition-colors duration-150 cursor-pointer ${
                     completed
                       ? "border-cat-health/60 bg-[var(--pastel-green-bg)]/70 text-[var(--pastel-green-fg)]"
@@ -164,7 +174,9 @@ export function HabitCards({
                       </span>
                     )}
                   </span>
-                  <span className="text-xs font-semibold">Buổi {slot}</span>
+                  <span className="text-xs font-semibold">
+                    {t("health.sessionSlot", { slot })}
+                  </span>
                 </button>
               );
             })}
@@ -174,8 +186,10 @@ export function HabitCards({
           {gymExceeded && (
             <div className="mt-3 flex items-center justify-between rounded border border-cat-health/35 bg-[var(--pastel-green-bg)]/45 px-3 py-2 text-xs text-[var(--pastel-green-fg)]">
               <span className="font-medium">
-                Tuyệt vời! Bạn đã tập vượt chuẩn {gymCount}/{GYM_WEEKLY_TARGET}{" "}
-                buổi.
+                {t("health.gymBonusMsg", {
+                  count: gymCount,
+                  target: GYM_WEEKLY_TARGET,
+                })}
               </span>
               <span className="tabular-metric font-semibold">
                 +{gymCount - GYM_WEEKLY_TARGET} bonus
@@ -187,7 +201,7 @@ export function HabitCards({
         {/* Bottom stepper controls (-1 / +1) */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-4">
           <p className="text-xs text-on-surface-variant">
-            Bấm trực tiếp các ô tròn hoặc điều chỉnh nhanh
+            {t("health.gymHint")}
           </p>
 
           <div className="flex items-center gap-2">
@@ -195,7 +209,7 @@ export function HabitCards({
               type="button"
               onClick={() => onAdjustGym(-1)}
               disabled={gymCount <= 0}
-              aria-label="Giảm 1 buổi tập Gym"
+              aria-label={t("health.gymDecAria")}
               className="tabular-metric inline-flex h-9 items-center gap-1 rounded border border-outline-variant bg-surface-low px-3 text-xs font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             >
               <Minus className="h-3.5 w-3.5" />1
@@ -204,16 +218,17 @@ export function HabitCards({
               type="button"
               onClick={() => onAdjustGym(1)}
               disabled={gymCount >= 50}
-              aria-label="Thêm 1 buổi tập Gym"
+              aria-label={t("health.gymIncAria")}
               className="tabular-metric inline-flex h-9 items-center gap-1 rounded border border-primary bg-primary px-3 text-xs font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             >
-              <Plus className="h-3.5 w-3.5" />1 buổi
+              <Plus className="h-3.5 w-3.5" />
+              {t("health.gymIncBtn")}
             </button>
           </div>
         </div>
       </article>
 
-      {/* Card 2: Ăn ngoài */}
+      {/* Card 2: Eating Out */}
       <article
         className={`flex flex-col justify-between rounded-md border p-5 transition-colors duration-150 ${
           eatingOutBusted
@@ -240,10 +255,12 @@ export function HabitCards({
               </div>
               <div>
                 <h2 className="text-base font-semibold text-on-surface">
-                  Ăn ngoài
+                  {t("health.eatingOutTitle")}
                 </h2>
                 <p className="text-xs text-on-surface-variant">
-                  Mục tiêu: Tối đa {EATING_OUT_WEEKLY_LIMIT} lần / tuần
+                  {t("health.eatingOutTarget", {
+                    limit: EATING_OUT_WEEKLY_LIMIT,
+                  })}
                 </p>
               </div>
             </div>
@@ -258,7 +275,7 @@ export function HabitCards({
               }`}
             >
               <span aria-hidden="true">🥗</span>
-              {cleanEatingStreak} tuần liên tiếp
+              {t("health.streakWeeks", { count: cleanEatingStreak })}
             </span>
           </div>
 
@@ -275,27 +292,30 @@ export function HabitCards({
                 {eatingOutCount}
               </span>
               <span className="tabular-metric text-base text-on-surface-variant">
-                / {EATING_OUT_WEEKLY_LIMIT} lần
+                {t("health.eatingOutUnit", { limit: EATING_OUT_WEEKLY_LIMIT })}
               </span>
             </div>
 
             {isFrozen ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-[var(--pastel-blue-fg)]/30 bg-[var(--pastel-blue-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--pastel-blue-fg)]">
                 <Snowflake className="h-3 w-3" />
-                Tuần đóng băng
+                {t("health.weekFrozen")}
               </span>
             ) : eatingOutBusted ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-[var(--pastel-coral-fg)]/50 bg-[var(--pastel-coral-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--pastel-coral-fg)]">
                 <AlertTriangle className="h-3 w-3" />
-                Vượt quota ({eatingOutCount}/{EATING_OUT_WEEKLY_LIMIT})
+                {t("health.eatingOutOver", {
+                  count: eatingOutCount,
+                  limit: EATING_OUT_WEEKLY_LIMIT,
+                })}
               </span>
             ) : eatingOutAtLimit ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-cat-saving/40 bg-[var(--pastel-amber-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--pastel-amber-fg)]">
-                Chạm giới hạn tuần
+                {t("health.eatingOutAtLimit")}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full border border-cat-health/40 bg-[var(--pastel-green-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--pastel-green-fg)]">
-                Trong ngưỡng an toàn
+                {t("health.eatingOutSafe")}
               </span>
             )}
           </div>
@@ -304,7 +324,7 @@ export function HabitCards({
           <div className="mt-4 rounded-md border border-outline-variant bg-surface-low p-3.5">
             <div className="flex items-center justify-between text-xs">
               <span className="font-medium text-on-surface-variant">
-                Trạng thái Quota tuần
+                {t("health.quotaStatus")}
               </span>
               <span className="tabular-metric font-semibold text-on-surface">
                 {eatingOutCount}/{EATING_OUT_WEEKLY_LIMIT}
@@ -329,8 +349,8 @@ export function HabitCards({
               />
             </div>
             <div className="mt-1.5 flex justify-between text-[11px] text-on-surface-variant">
-              <span>0–1 lần: Đạt chuẩn</span>
-              <span>≥ 2 lần: Vượt quota</span>
+              <span>{t("health.quotaGood")}</span>
+              <span>{t("health.quotaBad")}</span>
             </div>
           </div>
 
@@ -342,7 +362,7 @@ export function HabitCards({
             >
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <p className="font-medium leading-relaxed">
-                Đã vượt quota — giảm lại nếu bấm nhầm để khôi phục streak.
+                {t("health.eatingOutBustedMsg")}
               </p>
             </div>
           )}
@@ -351,12 +371,12 @@ export function HabitCards({
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-outline-variant bg-surface-low px-3 py-2.5">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-on-surface">
-                Xác nhận tuần
+                {t("health.checkInTitle")}
               </p>
               <p className="text-[11px] text-on-surface-variant">
                 {isCurrentWeek
-                  ? "Xác nhận để tuần này được tính vào Clean Eating Streak khi sang tuần mới."
-                  : "Tuần cũ cần xác nhận (≤ 1 lần) để không bị cộng streak ảo."}
+                  ? t("health.checkInDescCurrent")
+                  : t("health.checkInDescPast")}
               </p>
             </div>
             <button
@@ -372,12 +392,12 @@ export function HabitCards({
               {hasCheckedIn ? (
                 <>
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Đã xác nhận
+                  {t("health.confirmed")}
                 </>
               ) : (
                 <>
                   <Circle className="h-3.5 w-3.5" />
-                  Xác nhận tuần
+                  {t("health.checkInTitle")}
                 </>
               )}
             </button>
@@ -387,7 +407,7 @@ export function HabitCards({
         {/* Bottom stepper controls (-1 / +1) */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant pt-4">
           <p className="text-xs text-on-surface-variant">
-            Ghi nhận hoặc hoàn tác ngay nếu bấm nhầm
+            {t("health.eatingOutHint")}
           </p>
 
           <div className="flex items-center gap-2">
@@ -395,7 +415,7 @@ export function HabitCards({
               type="button"
               onClick={() => onAdjustEatingOut(-1)}
               disabled={eatingOutCount <= 0}
-              aria-label="Giảm 1 lần ăn ngoài"
+              aria-label={t("health.eatingOutDecAria")}
               className="tabular-metric inline-flex h-9 items-center gap-1 rounded border border-outline-variant bg-surface-low px-3 text-xs font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-high disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
             >
               <Minus className="h-3.5 w-3.5" />1
@@ -404,14 +424,15 @@ export function HabitCards({
               type="button"
               onClick={() => onAdjustEatingOut(1)}
               disabled={eatingOutCount >= 100}
-              aria-label="Thêm 1 lần ăn ngoài"
+              aria-label={t("health.eatingOutIncAria")}
               className={`tabular-metric inline-flex h-9 items-center gap-1 rounded border px-3 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${
                 eatingOutCount >= EATING_OUT_WEEKLY_LIMIT
                   ? "border-[var(--pastel-coral-fg)]/60 bg-[var(--pastel-coral-bg)] text-[var(--pastel-coral-fg)] hover:opacity-90"
                   : "border-primary bg-primary text-on-primary hover:opacity-90"
               }`}
             >
-              <Plus className="h-3.5 w-3.5" />1 lần
+              <Plus className="h-3.5 w-3.5" />
+              {t("health.eatingOutIncBtn")}
             </button>
           </div>
         </div>

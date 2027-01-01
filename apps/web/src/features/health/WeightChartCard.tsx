@@ -21,7 +21,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useTheme } from "@/contexts/ThemeContext";
+import { formatMonthShort } from "@/i18n";
 import type { WeightGoal, WeeklyHealthLog } from "@/types/domain";
 import { formatWeekDateRange } from "./useHealthData";
 
@@ -39,6 +41,7 @@ interface WeightTooltipProps {
 }
 
 function WeightTooltip({ active, payload, targetKg }: WeightTooltipProps) {
+  const { t } = useLocale();
   const point = payload?.[0]?.payload;
   if (!active || !point) return null;
 
@@ -54,8 +57,9 @@ function WeightTooltip({ active, payload, targetKg }: WeightTooltipProps) {
         {point.weightKg.toFixed(1)} kg
       </p>
       <p className="tabular-metric mt-0.5 text-[11px] text-on-surface-variant">
-        So với mục tiêu: {diffSign}
-        {diffToTarget.toFixed(1)} kg
+        {t("health.weightTooltipDiff", {
+          diff: `${diffSign}${diffToTarget.toFixed(1)}`,
+        })}
       </p>
     </div>
   );
@@ -86,6 +90,7 @@ export function WeightChartCard({
   onSaveWeight,
 }: WeightChartCardProps) {
   const { theme } = useTheme();
+  const { locale, t } = useLocale();
   const [draft, setDraft] = useState<{ weekKey: string; value: string } | null>(
     null
   );
@@ -105,7 +110,6 @@ export function WeightChartCard({
         typeof item.weightKg === "number" && item.weightKg > 0
     );
     if (withWeight.length === 0) return null;
-    // logs are sorted ascending by weekKey; last item is latest logged weight
     return withWeight[withWeight.length - 1];
   }, [logs]);
 
@@ -173,18 +177,18 @@ export function WeightChartCard({
 
     const normalized = inputValue.trim().replace(",", ".");
     if (!normalized) {
-      setFormError("Vui lòng nhập cân nặng hợp lệ (VD: 66.4).");
+      setFormError(t("health.errWeightInvalid"));
       return;
     }
     const parsed = Number(normalized);
     if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 500) {
-      setFormError("Cân nặng phải lớn hơn 0 và tối đa 500 kg.");
+      setFormError(t("health.errWeightRange"));
       return;
     }
 
     const res = await onSaveWeight(parsed);
     if (!res.ok) {
-      setFormError(res.error ?? "Không thể lưu cân nặng.");
+      setFormError(res.error ?? t("health.errWeightSave"));
       return;
     }
     setDraft(null);
@@ -196,7 +200,7 @@ export function WeightChartCard({
     setSavedWeekKey(null);
     const res = await onSaveWeight(undefined);
     if (!res.ok) {
-      setFormError(res.error ?? "Không thể xóa cân nặng.");
+      setFormError(res.error ?? t("health.errWeightClear"));
       return;
     }
     setDraft(null);
@@ -208,10 +212,11 @@ export function WeightChartCard({
   const lineStroke = isDark ? "#86EFAC" : "#1B4D2E";
   const refStroke = isDark ? "#FDE68A" : "#6B440B";
   const dotFill = isDark ? "#1F1F1F" : "#FFFFFF";
+  const targetMonthShort = formatMonthShort(locale, weightGoal.targetMonth);
 
   return (
     <section
-      aria-label="Mục tiêu Cân nặng"
+      aria-label={t("health.weightTitle")}
       className="rounded-md border border-outline-variant bg-surface-container p-5"
     >
       {/* Header */}
@@ -222,11 +227,14 @@ export function WeightChartCard({
           </div>
           <div>
             <h2 className="font-editorial text-xl font-semibold text-on-surface">
-              Mục tiêu Cân nặng
+              {t("health.weightTitle")}
             </h2>
             <p className="text-xs text-on-surface-variant">
-              Biến động cân nặng theo tuần trong năm {year} · Đích đến T
-              {weightGoal.targetMonth}/{weightGoal.targetYear}
+              {t("health.weightSubtitle", {
+                year,
+                month: targetMonthShort,
+                targetYear: weightGoal.targetYear,
+              })}
             </p>
           </div>
         </div>
@@ -236,14 +244,16 @@ export function WeightChartCard({
           className="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-low px-2.5 py-1.5 text-xs font-medium text-on-surface-variant transition-colors duration-150 hover:bg-surface-high hover:text-on-surface"
         >
           <Settings2 className="h-3.5 w-3.5" />
-          Chỉnh mục tiêu
+          {t("health.editGoalLink")}
         </Link>
       </div>
 
       {/* Summary bar */}
       <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-md border border-outline-variant bg-surface-low p-3.5">
-          <p className="text-xs text-on-surface-variant">Bắt đầu</p>
+          <p className="text-xs text-on-surface-variant">
+            {t("health.weightStart")}
+          </p>
           <p className="tabular-metric mt-1 text-xl font-semibold text-on-surface">
             {weightGoal.startKg.toFixed(1)}{" "}
             <span className="text-xs font-normal text-on-surface-variant">
@@ -251,12 +261,14 @@ export function WeightChartCard({
             </span>
           </p>
           <p className="mt-0.5 text-[11px] text-on-surface-variant">
-            Mốc xuất phát
+            {t("health.weightStartSub")}
           </p>
         </div>
 
         <div className="rounded-md border border-outline-variant bg-surface-low p-3.5">
-          <p className="text-xs text-on-surface-variant">Hiện tại</p>
+          <p className="text-xs text-on-surface-variant">
+            {t("health.weightCurrent")}
+          </p>
           <p className="tabular-metric mt-1 text-xl font-semibold text-on-surface">
             {latestLogged !== null ? (
               <>
@@ -271,13 +283,18 @@ export function WeightChartCard({
           </p>
           <p className="tabular-metric mt-0.5 text-[11px] text-on-surface-variant">
             {latestLogged !== null
-              ? `Ghi nhận gần nhất: W${String(latestLogged.isoWeek).padStart(2, "0")}/${latestLogged.year}`
-              : "Chưa có dữ liệu"}
+              ? t("health.weightLatestLog", {
+                  week: String(latestLogged.isoWeek).padStart(2, "0"),
+                  year: latestLogged.year,
+                })
+              : t("health.noData")}
           </p>
         </div>
 
         <div className="rounded-md border border-outline-variant bg-surface-low p-3.5">
-          <p className="text-xs text-on-surface-variant">Mục tiêu</p>
+          <p className="text-xs text-on-surface-variant">
+            {t("health.weightTarget")}
+          </p>
           <p className="tabular-metric mt-1 text-xl font-semibold text-on-surface">
             {weightGoal.targetKg.toFixed(1)}{" "}
             <span className="text-xs font-normal text-on-surface-variant">
@@ -285,12 +302,17 @@ export function WeightChartCard({
             </span>
           </p>
           <p className="tabular-metric mt-0.5 text-[11px] text-on-surface-variant">
-            Tháng đích: T{weightGoal.targetMonth}/{weightGoal.targetYear}
+            {t("health.weightTargetSub", {
+              month: targetMonthShort,
+              year: weightGoal.targetYear,
+            })}
           </p>
         </div>
 
         <div className="rounded-md border border-outline-variant bg-surface-low p-3.5">
-          <p className="text-xs text-on-surface-variant">Tiến độ thay đổi</p>
+          <p className="text-xs text-on-surface-variant">
+            {t("health.weightProgress")}
+          </p>
           <div className="mt-1 flex items-center gap-2">
             {deltaFromStart !== null ? (
               <span
@@ -315,10 +337,12 @@ export function WeightChartCard({
           </div>
           <p className="tabular-metric mt-1 text-[11px] text-on-surface-variant">
             {remainingToTarget === null
-              ? "Cập nhật cân nặng để xem tiến độ"
+              ? t("health.weightLogPrompt")
               : isTargetReached
-                ? "Đã chạm mốc mục tiêu"
-                : `Còn ${Math.abs(remainingToTarget).toFixed(1)} kg tới mục tiêu`}
+                ? t("health.weightTargetReached")
+                : t("health.weightRemaining", {
+                    kg: Math.abs(remainingToTarget).toFixed(1),
+                  })}
           </p>
         </div>
       </div>
@@ -335,8 +359,8 @@ export function WeightChartCard({
               className="block text-xs font-semibold text-on-surface"
             >
               {isCurrentWeek
-                ? "Cập nhật cân nặng tuần này"
-                : `Cập nhật cân nặng Tuần ${activeLog.isoWeek}`}
+                ? t("health.weightUpdateCurrent")
+                : t("health.weightUpdateWeek", { week: activeLog.isoWeek })}
             </label>
             <p className="tabular-metric mt-0.5 text-[11px] text-on-surface-variant">
               {activeLog.weekKey} ({formatWeekDateRange(activeLog.weekKey)})
@@ -351,7 +375,7 @@ export function WeightChartCard({
               step="0.1"
               min="0.1"
               max="500"
-              placeholder="VD: 66.4"
+              placeholder={t("health.weightPlaceholder")}
               value={inputValue}
               onChange={(e) => {
                 setFormError(null);
@@ -371,7 +395,7 @@ export function WeightChartCard({
             className="inline-flex h-9 items-center gap-1.5 rounded bg-primary px-3.5 text-xs font-semibold text-on-primary transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
             <Check className="h-3.5 w-3.5" />
-            Lưu cân nặng
+            {t("health.weightSave")}
           </button>
 
           {activeLog.weightKg !== undefined && (
@@ -379,11 +403,11 @@ export function WeightChartCard({
               type="button"
               onClick={handleClearWeight}
               disabled={saving}
-              title="Xóa cân nặng tuần này"
+              title={t("health.weightClearTitle")}
               className="inline-flex h-9 items-center gap-1 rounded border border-outline-variant bg-surface-container px-2.5 text-xs font-medium text-on-surface-variant transition-colors duration-150 hover:bg-surface-high hover:text-on-surface disabled:opacity-50 cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              Xóa
+              {t("common.delete")}
             </button>
           )}
         </div>
@@ -398,7 +422,7 @@ export function WeightChartCard({
           {!formError && savedWeekKey === activeLog.weekKey && (
             <p className="inline-flex items-center gap-1 text-xs text-[var(--pastel-green-fg)]">
               <Check className="h-3.5 w-3.5" />
-              Đã lưu cân nặng cho Tuần {activeLog.isoWeek}
+              {t("health.weightSaved", { week: activeLog.isoWeek })}
             </p>
           )}
         </div>
@@ -407,15 +431,17 @@ export function WeightChartCard({
       {/* Recharts Line Chart */}
       <div className="mt-5">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
-          <span>Biểu đồ xu hướng cân nặng năm {year}</span>
+          <span>{t("health.weightChartTitle", { year })}</span>
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-cat-health" />
-              Cân nặng tuần (kg)
+              {t("health.weightLegendWeekly")}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <span className="h-0.5 w-4 border-t border-dashed border-cat-saving" />
-              Mục tiêu ({weightGoal.targetKg.toFixed(1)} kg)
+              {t("health.weightLegendTarget", {
+                kg: weightGoal.targetKg.toFixed(1),
+              })}
             </span>
           </div>
         </div>
@@ -424,11 +450,12 @@ export function WeightChartCard({
           <div className="flex h-60 flex-col items-center justify-center rounded-md border border-dashed border-outline-variant bg-surface-low px-4 text-center">
             <Scale className="h-6 w-6 text-on-surface-variant/70" />
             <p className="mt-2 text-sm font-medium text-on-surface">
-              Chưa có dữ liệu cân nặng trong năm {year}
+              {t("health.weightEmptyTitle", { year })}
             </p>
             <p className="mt-1 max-w-md text-xs text-on-surface-variant">
-              Nhập cân nặng ở ô phía trên để bắt đầu vẽ biểu đồ xu hướng so với
-              mốc mục tiêu {weightGoal.targetKg.toFixed(1)} kg.
+              {t("health.weightEmptyDesc", {
+                kg: weightGoal.targetKg.toFixed(1),
+              })}
             </p>
           </div>
         ) : !isClientReady ? (
@@ -479,7 +506,9 @@ export function WeightChartCard({
                   strokeDasharray="5 5"
                   strokeWidth={1.5}
                   label={{
-                    value: `Mục tiêu ${weightGoal.targetKg.toFixed(1)} kg`,
+                    value: t("health.weightRefLabel", {
+                      kg: weightGoal.targetKg.toFixed(1),
+                    }),
                     position: "insideTopRight",
                     fill: refStroke,
                     fontSize: 11,

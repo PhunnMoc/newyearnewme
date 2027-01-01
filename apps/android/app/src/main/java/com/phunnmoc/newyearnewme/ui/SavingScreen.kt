@@ -34,10 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.phunnmoc.newyearnewme.R
 import com.phunnmoc.newyearnewme.data.PlannerState
 import com.phunnmoc.newyearnewme.domain.SavingRank
 import com.phunnmoc.newyearnewme.domain.SavingRankCalculator
@@ -48,10 +50,10 @@ import kotlin.math.abs
 
 /**
  * Tab 4: Aligned 1-to-1 with Stitch screen `12_android_saving_body.html`:
- * - Header: `THÁNG MM · YEAR` + Serif `Tiết kiệm` + Rank pill + 48dp Dark/Light toggle
- * - Section 1: 24dp card with `Tích lũy cuối tháng`, `Chuẩn 20.0M`, big mono amount + formula, yellow bar
- * - Section 2: `Tiền sống cố định` 24dp bordered box with borderless numeric input + `tr/tháng` + `Lưu`
- * - Section 3: `Widget Biến động` 24dp card with 4-col quick chips (-50k, -200k, -500k, +500k), custom entry, and last entry footer
+ * - Header: `MONTH MM · YEAR` + Serif Saving + Rank pill + 48dp Dark/Light toggle
+ * - Section 1: 24dp card with Month-End Saving, Target, big mono amount + formula, yellow bar
+ * - Section 2: Fixed Living Cost 24dp bordered box with borderless numeric input + unit + Save
+ * - Section 3: Variable Expenses 24dp card with 4-col quick chips (-50k, -200k, -500k, +500k), custom entry, and last entry footer
  */
 @Composable
 fun SavingScreen(
@@ -85,6 +87,11 @@ fun SavingScreen(
     var customNote by remember { mutableStateOf("") }
     var customAmount by remember { mutableStateOf("") }
 
+    val quickCoffeeNote = stringResource(R.string.saving_quick_coffee)
+    val quickDiningNote = stringResource(R.string.saving_quick_dining)
+    val quickMiscNote = stringResource(R.string.saving_quick_misc)
+    val quickBonusNote = stringResource(R.string.saving_quick_bonus)
+
     val rankPillBg = when (currentRank) {
         SavingRank.DIAMOND -> palette.pastelBlueBg
         SavingRank.GOLD, SavingRank.BRONZE -> palette.pastelAmberBg
@@ -113,8 +120,8 @@ fun SavingScreen(
         // Header
         item {
             ChronicleHeader(
-                eyebrow = "THÁNG $monthPadded · $year",
-                title = "Tiết kiệm",
+                eyebrow = stringResource(R.string.saving_eyebrow, monthPadded, year),
+                title = stringResource(R.string.saving_title),
                 trailing = {
                     Row(
                         modifier = Modifier
@@ -131,7 +138,7 @@ fun SavingScreen(
                             modifier = Modifier.size(16.dp),
                         )
                         Text(
-                            text = SavingRankCalculator.rankLabelVi(currentRank),
+                            text = stringResource(rankLabelRes(currentRank)),
                             style = ChronicleType.MonoSm,
                             color = rankPillFg,
                         )
@@ -141,7 +148,7 @@ fun SavingScreen(
             )
         }
 
-        // Section 1: Tích lũy cuối tháng
+        // Section 1: Month-End Saving
         item {
             ChronicleCard {
                 Row(
@@ -149,9 +156,13 @@ fun SavingScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Tích lũy cuối tháng", style = ChronicleType.TitleMd, color = palette.onSurface)
                     Text(
-                        text = "Chuẩn ${formatMillions1(goldTargetMillions)}M",
+                        text = stringResource(R.string.saving_month_end_title),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.saving_standard_target, formatMillions1(goldTargetMillions)),
                         style = ChronicleType.MonoSm,
                         color = palette.onSurfaceVariant,
                     )
@@ -182,7 +193,7 @@ fun SavingScreen(
             }
         }
 
-        // Section 2: Tiền sống cố định
+        // Section 2: Fixed Living Cost
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -190,8 +201,16 @@ fun SavingScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Tiền sống cố định", style = ChronicleType.TitleMd, color = palette.onSurface)
-                    Text("Cố định/tháng", style = ChronicleType.MonoSm, color = palette.onSurfaceVariant)
+                    Text(
+                        text = stringResource(R.string.saving_living_cost_title),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.saving_living_cost_sub),
+                        style = ChronicleType.MonoSm,
+                        color = palette.onSurfaceVariant,
+                    )
                 }
 
                 Row(
@@ -234,7 +253,7 @@ fun SavingScreen(
                         )
                     }
                     Text(
-                        text = "tr/tháng",
+                        text = stringResource(R.string.saving_living_cost_unit),
                         style = ChronicleType.MonoSm,
                         color = palette.onSurfaceVariant,
                     )
@@ -254,7 +273,10 @@ fun SavingScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            text = if (savedLivingFeedback) "Đã lưu" else "Lưu",
+                            text = stringResource(
+                                if (savedLivingFeedback) R.string.common_saved
+                                else R.string.common_save
+                            ),
                             style = ChronicleType.LabelSm,
                             color = if (savedLivingFeedback) palette.pastelGreenFg else palette.onSurface,
                         )
@@ -263,9 +285,9 @@ fun SavingScreen(
             }
         }
 
-        // Section 3: Widget Biến động
+        // Section 3: Variable Expenses Widget
         item {
-            val varTotalLabel = "${formatMillionsSigned(varTotalMillions)} tháng này"
+            val varTotalLabel = stringResource(R.string.saving_var_month_total, formatMillionsSigned(varTotalMillions))
             val varTotalColor = if (varTotalMillions < 0) palette.pastelCoralFg else palette.pastelGreenFg
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -274,7 +296,11 @@ fun SavingScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Widget Biến động", style = ChronicleType.TitleMd, color = palette.onSurface)
+                    Text(
+                        text = stringResource(R.string.saving_var_widget_title),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
                     Text(varTotalLabel, style = ChronicleType.MonoSm, color = varTotalColor)
                 }
 
@@ -287,25 +313,25 @@ fun SavingScreen(
                         QuickVarChip(
                             label = "−50k",
                             isPositive = false,
-                            onClick = { onAddVariableEntry("Cà phê / vặt", -0.05) },
+                            onClick = { onAddVariableEntry(quickCoffeeNote, -0.05) },
                             modifier = Modifier.weight(1f),
                         )
                         QuickVarChip(
                             label = "−200k",
                             isPositive = false,
-                            onClick = { onAddVariableEntry("Ăn ngoài", -0.2) },
+                            onClick = { onAddVariableEntry(quickDiningNote, -0.2) },
                             modifier = Modifier.weight(1f),
                         )
                         QuickVarChip(
                             label = "−500k",
                             isPositive = false,
-                            onClick = { onAddVariableEntry("Phát sinh", -0.5) },
+                            onClick = { onAddVariableEntry(quickMiscNote, -0.5) },
                             modifier = Modifier.weight(1f),
                         )
                         QuickVarChip(
                             label = "+500k",
                             isPositive = true,
-                            onClick = { onAddVariableEntry("Thu thêm", 0.5) },
+                            onClick = { onAddVariableEntry(quickBonusNote, 0.5) },
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -339,7 +365,7 @@ fun SavingScreen(
                         ) {
                             if (customNote.isEmpty()) {
                                 Text(
-                                    text = "Ghi chú (vd: Grab, quà...)",
+                                    text = stringResource(R.string.saving_note_placeholder),
                                     style = ChronicleType.BodySm,
                                     color = palette.onSurfaceVariant,
                                     maxLines = 1,
@@ -398,19 +424,23 @@ fun SavingScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = "Thêm",
+                                text = stringResource(R.string.common_add),
                                 style = ChronicleType.LabelSm,
                                 color = palette.onPrimary,
                             )
                         }
                     }
 
-                    // Footer: Gần nhất
+                    // Footer: Latest entry
                     val lastEntry = monthEntries.firstOrNull()
                     val lastLabel = if (lastEntry != null) {
-                        "Gần nhất: ${lastEntry.note} (${formatMillionsSigned(lastEntry.deltaMillions)})"
+                        stringResource(
+                            R.string.saving_last_entry,
+                            lastEntry.note,
+                            formatMillionsSigned(lastEntry.deltaMillions),
+                        )
                     } else {
-                        "Chưa có khoản biến động tháng này."
+                        stringResource(R.string.saving_no_entries)
                     }
                     Text(
                         text = lastLabel,

@@ -5,11 +5,13 @@ import {
   AlertCircle,
   CalendarDays,
   CloudSync,
+  Languages,
   Moon,
   ShieldCheck,
   Smartphone,
   Sun,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useTheme } from "@/contexts/ThemeContext";
 
 interface GoogleLoginViewProps {
@@ -24,6 +26,7 @@ export function GoogleLoginView({
   onSignIn,
 }: GoogleLoginViewProps) {
   const { theme, toggleTheme } = useTheme();
+  const { locale, toggleLocale, t } = useLocale();
   const [submitting, setSubmitting] = useState(false);
 
   const handleSignIn = async () => {
@@ -37,7 +40,7 @@ export function GoogleLoginView({
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-background text-on-surface p-6 lg:p-8">
-      {/* Top Bar: Brand + Theme Toggle */}
+      {/* Top Bar: Brand + Language & Theme Toggles */}
       <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <CalendarDays className="h-6 w-6 text-primary" aria-hidden="true" />
@@ -46,47 +49,57 @@ export function GoogleLoginView({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label="Chuyển giao diện Sáng/Tối"
-          className="inline-flex min-h-10 items-center gap-2 rounded border border-outline-variant bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-container cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        >
-          {theme === "dark" ? (
-            <>
-              <Sun className="h-4 w-4" aria-hidden="true" />
-              <span>Nền sáng</span>
-            </>
-          ) : (
-            <>
-              <Moon className="h-4 w-4" aria-hidden="true" />
-              <span>Nền tối</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleLocale}
+            aria-label={t("nav.toggleLanguage")}
+            className="tabular-metric inline-flex min-h-10 items-center gap-1.5 rounded border border-outline-variant bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-container cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Languages className="h-4 w-4" aria-hidden="true" />
+            <span>{locale === "en" ? "EN" : "VI"}</span>
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={t("auth.toggleThemeAria")}
+            className="inline-flex min-h-10 items-center gap-2 rounded border border-outline-variant bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-container cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            {theme === "dark" ? (
+              <>
+                <Sun className="h-4 w-4" aria-hidden="true" />
+                <span>{t("auth.themeLightButton")}</span>
+              </>
+            ) : (
+              <>
+                <Moon className="h-4 w-4" aria-hidden="true" />
+                <span>{t("auth.themeDarkButton")}</span>
+              </>
+            )}
+          </button>
+        </div>
       </header>
 
       {/* Centered Auth Card */}
       <main className="flex flex-1 items-center justify-center py-8">
         <section
-          aria-label="Đăng nhập bằng Google"
+          aria-label={t("auth.ariaLogin")}
           className="flex w-full max-w-md flex-col gap-6 rounded-lg border border-outline-variant bg-surface-low p-8"
         >
           <div className="flex flex-col gap-2.5 text-center">
             <div className="mx-auto inline-flex items-center gap-1.5 rounded-full bg-[var(--pastel-blue-bg)] px-3 py-1 text-[var(--pastel-blue-fg)]">
               <CloudSync className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="tabular-metric text-xs font-medium">
-                Đồng bộ Web &amp; Android
+                {t("auth.syncBadge")}
               </span>
             </div>
 
             <h1 className="font-editorial text-balance text-3xl font-semibold tracking-tight text-on-surface">
-              Đăng nhập Chronicle
+              {t("auth.title")}
             </h1>
 
             <p className="text-pretty text-sm leading-relaxed text-on-surface-variant">
-              Sử dụng tài khoản Google để đồng bộ kế hoạch 12 tháng, bảng Kanban
-              học tập và quỹ tiết kiệm giữa Web và Android.
+              {t("auth.subtitle")}
             </p>
           </div>
 
@@ -133,7 +146,9 @@ export function GoogleLoginView({
                 />
               </svg>
               <span>
-                {submitting ? "Đang kết nối Google..." : "Tiếp tục với Google"}
+                {submitting
+                  ? t("auth.connecting")
+                  : t("auth.continueWithGoogle")}
               </span>
             </button>
           </div>
@@ -145,14 +160,14 @@ export function GoogleLoginView({
                 className="h-4 w-4 shrink-0 text-cat-health"
                 aria-hidden="true"
               />
-              <span>Chỉ yêu cầu quyền đọc tên &amp; email cơ bản</span>
+              <span>{t("auth.permissionNote")}</span>
             </div>
             <div className="flex items-center gap-2 text-xs text-on-surface-variant">
               <Smartphone
                 className="h-4 w-4 shrink-0 text-cat-study"
                 aria-hidden="true"
               />
-              <span>Tự động nhận diện dữ liệu từ Android newyearnewme</span>
+              <span>{t("auth.androidDetectNote")}</span>
             </div>
           </div>
         </section>
@@ -161,10 +176,10 @@ export function GoogleLoginView({
       {/* Minimal Footer */}
       <footer className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-4">
         <span className="tabular-metric text-xs text-on-surface-variant">
-          Chronicle · Yearly Planner · {year}
+          {t("auth.footerLeft", { year })}
         </span>
         <span className="text-xs font-medium text-on-surface-variant">
-          newyearnewme · Firebase Realtime Sync
+          {t("auth.footerRight")}
         </span>
       </footer>
     </div>

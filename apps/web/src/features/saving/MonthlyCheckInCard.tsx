@@ -12,6 +12,8 @@ import {
   Trash2,
   Wallet,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
+import { formatMonthName, formatMonthShort } from "@/i18n";
 import {
   formatCompactVnd,
   formatVnd,
@@ -95,6 +97,7 @@ export function MonthlyCheckInCard({
   onSaveCheckIn,
   onDeleteCheckIn,
 }: MonthlyCheckInCardProps) {
+  const { locale, t } = useLocale();
   const activeKey = formatMonthKey(year, selectedMonth);
   const existingLog = savingsByMonth[selectedMonth];
 
@@ -143,7 +146,6 @@ export function MonthlyCheckInCard({
 
   const liveRank = calculateSavingRank(savedAmount, savingRanks);
 
-  // Preserve saved snapshot immutability when viewing an unmodified checked-in month
   const displayedRank: SavingRank =
     existingLog && !isEditing ? existingLog.rankSnapshot : liveRank;
   const displayedStandardThreshold =
@@ -169,6 +171,7 @@ export function MonthlyCheckInCard({
     displayedStandardThreshold
   );
   const nextRankTarget = getNextRankTarget(displayedRank, savingRanks);
+  const selectedMonthName = formatMonthName(locale, selectedMonth);
 
   const showToast = (message: string) => {
     setToastMessage(message);
@@ -271,16 +274,21 @@ export function MonthlyCheckInCard({
     });
 
     if (!result.ok) {
-      setSubmitError(result.error ?? "Không thể lưu check-in tháng này.");
+      setSubmitError(result.error ?? t("checkIn.errSave"));
       return;
     }
 
     setDraft(null);
     setConfirmDeleteKey(null);
     showToast(
-      `Đã lưu Check-in Tháng ${selectedMonth}/${year} (${SAVING_RANK_META[liveRank].label})${
-        isPreviewMode ? " — Preview cục bộ." : " lên Firestore."
-      }`
+      t("checkIn.savedToast", {
+        month: selectedMonthName,
+        year,
+        rank: t(SAVING_RANK_META[liveRank].labelKey),
+        target: isPreviewMode
+          ? t("checkIn.savedTargetLocal")
+          : t("checkIn.savedTargetRemote"),
+      })
     );
   };
 
@@ -292,12 +300,14 @@ export function MonthlyCheckInCard({
     setSubmitError(null);
     const result = await onDeleteCheckIn(activeKey);
     if (!result.ok) {
-      setSubmitError(result.error ?? "Không thể xóa check-in tháng này.");
+      setSubmitError(result.error ?? t("checkIn.errDelete"));
       return;
     }
     setDraft(null);
     setConfirmDeleteKey(null);
-    showToast(`Đã xóa dữ liệu Check-in Tháng ${selectedMonth}/${year}.`);
+    showToast(
+      t("checkIn.deletedToast", { month: selectedMonthName, year })
+    );
   };
 
   const hasEmptyExpenseName = fixedExpenses.some((item) => !item.name.trim());
@@ -309,7 +319,7 @@ export function MonthlyCheckInCard({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-editorial text-xl font-semibold text-on-surface">
-              Phiếu Check-in Tháng {selectedMonth}/{year}
+              {t("checkIn.cardTitle", { month: selectedMonthName, year })}
             </h2>
             {existingLog ? (
               <span
@@ -326,18 +336,18 @@ export function MonthlyCheckInCard({
                         : SAVING_RANK_META[existingLog.rankSnapshot].hex,
                   }}
                 />
-                Đã check-in · {SAVING_RANK_META[existingLog.rankSnapshot].label}
+                {t("checkIn.checkedInBadge", {
+                  rank: t(SAVING_RANK_META[existingLog.rankSnapshot].labelKey),
+                })}
               </span>
             ) : (
               <span className="inline-flex items-center rounded border border-outline-variant bg-surface-low px-2 py-0.5 text-xs text-outline">
-                Chưa check-in
+                {t("saving.notCheckedIn")}
               </span>
             )}
           </div>
           <p className="mt-1 text-xs text-on-surface-variant">
-            Nhập thu nhập và rà soát bản sao khoản cố định riêng cho Tháng{" "}
-            {selectedMonth}. Mọi chỉnh sửa khoản cố định ở đây không làm thay
-            đổi Cài đặt gốc.
+            {t("checkIn.cardSubtitle", { month: selectedMonthName })}
           </p>
         </div>
 
@@ -349,17 +359,17 @@ export function MonthlyCheckInCard({
             className="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-low px-3 py-1.5 text-xs font-medium text-on-surface-variant transition-colors duration-150 hover:bg-surface-high hover:text-on-surface cursor-pointer disabled:opacity-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Hoàn tác thay đổi
+            {t("checkIn.discardChanges")}
           </button>
         )}
       </div>
 
-      {/* Month Selector Pill Strip (T1..T12) */}
+      {/* Month Selector Pill Strip */}
       <div className="mt-4">
         <div
           className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-12"
           role="tablist"
-          aria-label="Chọn tháng check-in"
+          aria-label={t("checkIn.selectMonthAria")}
         >
           {Array.from({ length: 12 }, (_, idx) => {
             const month = idx + 1;
@@ -385,21 +395,23 @@ export function MonthlyCheckInCard({
                     : "border-outline-variant bg-surface-low text-on-surface-variant hover:bg-surface-high hover:text-on-surface"
                 }`}
               >
-                <span className="tabular-metric">T{month}</span>
+                <span className="tabular-metric">
+                  {formatMonthShort(locale, month)}
+                </span>
                 {dotColor ? (
                   <span
                     className="h-2 w-2 shrink-0 rounded-full"
                     style={{ backgroundColor: dotColor }}
                     title={
                       log
-                        ? `${SAVING_RANK_META[log.rankSnapshot].label} (${formatCompactVnd(log.savedAmount)})`
+                        ? `${t(SAVING_RANK_META[log.rankSnapshot].labelKey)} (${formatCompactVnd(log.savedAmount)})`
                         : undefined
                     }
                   />
                 ) : isCurrent ? (
                   <span
                     className="h-1.5 w-1.5 shrink-0 rounded-full border border-outline"
-                    title="Tháng hiện tại"
+                    title={t("common.current")}
                   />
                 ) : null}
               </button>
@@ -435,26 +447,14 @@ export function MonthlyCheckInCard({
           <div className="mt-4 flex items-start gap-2.5 rounded-md border border-rank-gold/40 bg-[var(--pastel-amber-bg)] px-4 py-3 text-xs text-[var(--pastel-amber-fg)]">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="space-y-0.5">
-              <p className="font-semibold">
-                Bản lưu lịch sử (Snapshot) khác với cấu hình Rank hiện tại
-              </p>
+              <p className="font-semibold">{t("checkIn.snapshotDiffTitle")}</p>
               <p className="opacity-90">
-                Tháng {selectedMonth}/{year} đã được chốt với mốc chuẩn{" "}
-                <span className="tabular-metric font-semibold">
-                  {formatVnd(existingLog.standardThresholdSnapshot)}
-                </span>{" "}
-                (Rank:{" "}
-                <strong>
-                  {SAVING_RANK_META[existingLog.rankSnapshot].label}
-                </strong>
-                ). Cài đặt hiện tại có mốc chuẩn{" "}
-                <span className="tabular-metric font-semibold">
-                  {formatVnd(savingRanks.bronze)}
-                </span>
-                .{" "}
-                {isEditing
-                  ? "Khi bấm Lưu, tháng này sẽ được cập nhật theo mốc Rank hiện tại."
-                  : "Lịch sử Rank được giữ nguyên cho đến khi bạn lưu lại phiếu check-in."}
+                {t("checkIn.snapshotDiffNotice", {
+                  month: selectedMonthName,
+                  year,
+                  oldThreshold: formatVnd(existingLog.standardThresholdSnapshot),
+                  newThreshold: formatVnd(savingRanks.bronze),
+                })}
               </p>
             </div>
           </div>
@@ -469,12 +469,13 @@ export function MonthlyCheckInCard({
               <Wallet className="mt-0.5 h-4 w-4 shrink-0 text-on-surface-variant" />
               <div>
                 <h3 className="text-sm font-semibold text-on-surface">
-                  Khoản cố định riêng Tháng {selectedMonth}
+                  {t("checkIn.fixedHeader", { month: selectedMonthName })}
                 </h3>
                 <p className="mt-0.5 text-[11px] text-outline">
-                  {existingLog && !isEditing
-                    ? `Đang xem bản snapshot đã lưu (${fixedExpenses.length}/100 khoản).`
-                    : `Bản sao độc lập cho Tháng ${selectedMonth} (${fixedExpenses.length}/100 khoản) — không sửa Cài đặt.`}
+                  {t("checkIn.fixedMeta", {
+                    count: fixedExpenses.length,
+                    total: formatVnd(fixedExpensesTotal),
+                  })}
                 </p>
               </div>
             </div>
@@ -486,15 +487,14 @@ export function MonthlyCheckInCard({
               className="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs font-medium text-on-surface-variant transition-colors duration-150 hover:bg-surface-high hover:text-on-surface cursor-pointer disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              Tải lại từ Cài đặt
+              {t("checkIn.reloadFromSettings")}
             </button>
           </div>
 
           <div className="mt-3 flex-1 space-y-2">
             {fixedExpenses.length === 0 ? (
               <p className="rounded border border-dashed border-outline-variant bg-surface-container/60 px-4 py-5 text-center text-xs text-outline">
-                Chưa có khoản cố định nào cho Tháng {selectedMonth}. Thêm bên
-                dưới hoặc bấm &ldquo;Tải lại từ Cài đặt&rdquo;.
+                {t("checkIn.fixedEmpty", { month: selectedMonthName })}
               </p>
             ) : (
               fixedExpenses.map((item) => (
@@ -504,14 +504,14 @@ export function MonthlyCheckInCard({
                 >
                   <input
                     type="text"
-                    aria-label="Tên khoản cố định tháng"
+                    aria-label={t("checkIn.expenseNameAria")}
                     value={item.name}
                     onChange={(e) =>
                       handleUpdateFixedExpense(item.id, {
                         name: e.target.value,
                       })
                     }
-                    placeholder="Tên khoản cố định"
+                    placeholder={t("checkIn.expenseNameAria")}
                     className={`w-full rounded border bg-surface-low px-2.5 py-1.5 text-sm text-on-surface placeholder:text-outline focus:outline-none ${
                       !item.name.trim()
                         ? "border-error focus:border-error"
@@ -523,7 +523,9 @@ export function MonthlyCheckInCard({
                       type="number"
                       min={0}
                       step={100000}
-                      aria-label={`Số tiền cho ${item.name || "khoản cố định"}`}
+                      aria-label={t("checkIn.expenseAmountAria", {
+                        name: item.name,
+                      })}
                       value={item.amount}
                       onChange={(e) => {
                         const val =
@@ -548,8 +550,8 @@ export function MonthlyCheckInCard({
                     <button
                       type="button"
                       onClick={() => handleDeleteFixedExpense(item.id)}
-                      aria-label={`Xóa ${item.name}`}
-                      title="Xóa khỏi tháng này"
+                      aria-label={t("saving.deleteItemAria", { name: item.name })}
+                      title={t("common.delete")}
                       className="inline-flex h-8 w-8 items-center justify-center rounded border border-outline-variant bg-surface-low text-on-surface-variant transition-colors duration-150 hover:border-error/60 hover:text-error cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -571,7 +573,7 @@ export function MonthlyCheckInCard({
                     handleAddFixedExpense();
                   }
                 }}
-                placeholder="Thêm khoản riêng tháng này (VD: Về quê...)"
+                placeholder={t("checkIn.addExpensePlaceholder")}
                 className="w-full rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-sm text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
               />
               <div className="relative">
@@ -587,7 +589,7 @@ export function MonthlyCheckInCard({
                       handleAddFixedExpense();
                     }
                   }}
-                  placeholder="Số tiền (VND)"
+                  placeholder={t("checkIn.amountPlaceholder")}
                   className="tabular-metric w-full rounded border border-outline-variant bg-surface-container py-1.5 pl-2.5 pr-7 text-right text-sm text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
                 />
                 <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-outline">
@@ -603,7 +605,7 @@ export function MonthlyCheckInCard({
                 className="inline-flex items-center justify-center gap-1 rounded border border-outline-variant bg-surface-container px-3 py-1.5 text-xs font-medium text-on-surface transition-colors duration-150 hover:bg-surface-high cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Plus className="h-3.5 w-3.5" />
-                Thêm
+                {t("common.add")}
               </button>
             </div>
           </div>
@@ -611,7 +613,7 @@ export function MonthlyCheckInCard({
           {/* Left Column Footer: Fixed Expenses Total */}
           <div className="mt-4 flex items-center justify-between border-t border-outline-variant/70 pt-3">
             <span className="text-xs font-medium text-on-surface-variant">
-              Tổng cố định Tháng {selectedMonth}
+              {t("checkIn.fixedTotal", { month: selectedMonthName })}
             </span>
             <span className="tabular-metric text-base font-semibold text-on-surface">
               {formatVnd(fixedExpensesTotal)}
@@ -624,10 +626,10 @@ export function MonthlyCheckInCard({
           <div className="space-y-4">
             <div className="border-b border-outline-variant/70 pb-3">
               <h3 className="text-sm font-semibold text-on-surface">
-                Tính toán Tiết kiệm &amp; Huy hiệu Rank
+                {t("checkIn.calcTitle")}
               </h3>
               <p className="mt-0.5 text-[11px] text-outline">
-                Tiết kiệm = Thu nhập − Khoản cố định − Phát sinh khác
+                {t("checkIn.calcFormula")}
               </p>
             </div>
 
@@ -638,7 +640,7 @@ export function MonthlyCheckInCard({
                   htmlFor="saving-income-input"
                   className="text-xs font-medium text-on-surface"
                 >
-                  Tổng thu nhập tháng (VND)
+                  {t("checkIn.incomeLabel")}
                 </label>
                 <span className="tabular-metric text-[11px] text-outline">
                   {formatVnd(incomeValue)}
@@ -657,7 +659,7 @@ export function MonthlyCheckInCard({
                       incomeInput: e.target.value,
                     }))
                   }
-                  placeholder="VD: 30000000"
+                  placeholder="30000000"
                   className="tabular-metric w-full rounded border border-outline-variant bg-surface-container py-2 pl-3 pr-8 text-right text-sm font-medium text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-outline">
@@ -669,7 +671,7 @@ export function MonthlyCheckInCard({
             {/* Auto fixed expenses deduction */}
             <div className="flex items-center justify-between rounded border border-outline-variant/80 bg-surface-container px-3 py-2.5">
               <span className="text-xs text-on-surface-variant">
-                − Tổng khoản cố định
+                − {t("checkIn.tooltipFixed")}
               </span>
               <span className="tabular-metric text-sm font-semibold text-on-surface">
                 −{formatVnd(fixedExpensesTotal)}
@@ -683,7 +685,7 @@ export function MonthlyCheckInCard({
                   htmlFor="saving-other-expenses-input"
                   className="text-xs font-medium text-on-surface"
                 >
-                  Chi tiêu phát sinh khác (VND)
+                  {t("checkIn.otherLabel")}
                 </label>
                 <span className="tabular-metric text-[11px] text-outline">
                   −{formatVnd(otherExpensesValue)}
@@ -702,7 +704,7 @@ export function MonthlyCheckInCard({
                       otherExpensesInput: e.target.value,
                     }))
                   }
-                  placeholder="VD: 3500000"
+                  placeholder="3500000"
                   className="tabular-metric w-full rounded border border-outline-variant bg-surface-container py-2 pl-3 pr-8 text-right text-sm font-medium text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-outline">
@@ -728,7 +730,7 @@ export function MonthlyCheckInCard({
                         : "text-outline"
                     }`}
                   >
-                    Số tiền tiết kiệm được
+                    {t("checkIn.savedAmountLabel")}
                   </p>
                   <p
                     className={`tabular-metric mt-1 text-2xl font-semibold ${
@@ -752,9 +754,11 @@ export function MonthlyCheckInCard({
                     }}
                   />
                   <div className="leading-tight">
-                    <p className="text-xs font-semibold">{rankMeta.label}</p>
+                    <p className="text-xs font-semibold">
+                      {t(rankMeta.labelKey)}
+                    </p>
                     <p className="text-[10px] opacity-80">
-                      {rankMeta.subtitle}
+                      {t(rankMeta.subtitleKey)}
                     </p>
                   </div>
                 </div>
@@ -771,8 +775,9 @@ export function MonthlyCheckInCard({
                           : "text-on-surface-variant"
                       }
                     >
-                      Tiến độ tới mốc đạt chuẩn (
-                      {formatCompactVnd(displayedStandardThreshold)})
+                      {t("checkIn.progressToStandard", {
+                        threshold: formatCompactVnd(displayedStandardThreshold),
+                      })}
                     </span>
                     <span
                       className={`tabular-metric font-semibold ${
@@ -803,27 +808,40 @@ export function MonthlyCheckInCard({
                     }`}
                   >
                     {isNegative
-                      ? `Đang âm ${formatVnd(Math.abs(savedAmount))} — cần thêm ${formatVnd(
-                          displayedStandardThreshold - savedAmount
-                        )} để đạt chuẩn.`
-                      : `Còn thiếu ${formatVnd(
-                          Math.max(0, displayedStandardThreshold - savedAmount)
-                        )} để đạt Hạng Đồng.`}
+                      ? t("checkIn.negativeProgress", {
+                          deficit: formatVnd(Math.abs(savedAmount)),
+                          needed: formatVnd(
+                            displayedStandardThreshold - savedAmount
+                          ),
+                        })
+                      : t("checkIn.shortfallProgress", {
+                          needed: formatVnd(
+                            Math.max(
+                              0,
+                              displayedStandardThreshold - savedAmount
+                            )
+                          ),
+                        })}
                   </p>
                 </div>
               ) : nextRankTarget && (!existingLog || isEditing) ? (
                 <div className="mt-3 flex items-center justify-between border-t border-outline-variant/60 pt-2.5 text-[11px] text-outline">
-                  <span>Mốc kế tiếp ({nextRankTarget.label})</span>
+                  <span>
+                    {t("checkIn.nextTier", {
+                      label: t(nextRankTarget.labelKey),
+                    })}
+                  </span>
                   <span className="tabular-metric text-on-surface-variant">
-                    còn{" "}
-                    {formatVnd(
-                      Math.max(0, nextRankTarget.threshold - savedAmount)
-                    )}
+                    {t("checkIn.remainingShort", {
+                      amount: formatVnd(
+                        Math.max(0, nextRankTarget.threshold - savedAmount)
+                      ),
+                    })}
                   </span>
                 </div>
               ) : displayedRank === "diamond" ? (
                 <p className="mt-3 border-t border-outline-variant/60 pt-2.5 text-[11px] text-[var(--pastel-blue-fg)]">
-                  Đã chạm bậc cao nhất — Kim Cương!
+                  {t("checkIn.diamondReached")}
                 </p>
               ) : null}
             </div>
@@ -844,12 +862,14 @@ export function MonthlyCheckInCard({
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 {confirmDeleteKey === activeKey
-                  ? "Xác nhận xóa?"
-                  : "Xóa check-in"}
+                  ? t("checkIn.confirmDeleteShort")
+                  : t("checkIn.deleteCheckIn")}
               </button>
             ) : (
               <span className="text-[11px] text-outline">
-                {isPreviewMode ? "Lưu cục bộ (Preview)" : "Đồng bộ Firestore"}
+                {isPreviewMode
+                  ? t("checkIn.saveLocalPreview")
+                  : t("checkIn.syncFirestore")}
               </span>
             )}
 
@@ -861,8 +881,8 @@ export function MonthlyCheckInCard({
             >
               <Save className="h-4 w-4" />
               {saving
-                ? "Đang lưu..."
-                : `Lưu Check-in Tháng ${selectedMonth}`}
+                ? t("common.saving")
+                : t("checkIn.saveMonthBtn", { month: selectedMonthName })}
             </button>
           </div>
         </div>

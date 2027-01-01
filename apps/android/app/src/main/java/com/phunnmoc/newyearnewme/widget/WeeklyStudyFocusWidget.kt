@@ -14,6 +14,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phunnmoc.newyearnewme.ChronicleApp
+import com.phunnmoc.newyearnewme.R
+import com.phunnmoc.newyearnewme.data.AppLocaleManager
 import com.phunnmoc.newyearnewme.data.ChronicleDeepLinks
 
 /**
@@ -23,16 +25,17 @@ import com.phunnmoc.newyearnewme.data.ChronicleDeepLinks
 class WeeklyStudyFocusWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snapshot = (context.applicationContext as ChronicleApp).snapshotStore.readSnapshot()
+        val localized = AppLocaleManager.wrapContext(context)
         provideContent {
             ChronicleWidgetShell(
                 context = context,
-                title = "Học tập Tuần",
+                title = localized.getString(R.string.widget_study_title),
                 deepLinkUri = ChronicleDeepLinks.STUDY,
                 snapshot = snapshot,
             ) {
                 if (snapshot.todayResearchItems.isEmpty()) {
                     Text(
-                        text = "Chưa có lịch Research tuần này",
+                        text = localized.getString(R.string.widget_study_empty),
                         style = TextStyle(color = WidgetTextMuted, fontSize = 11.sp),
                     )
                 } else {
@@ -49,10 +52,16 @@ class WeeklyStudyFocusWidget : GlanceAppWidget() {
                 }
                 Spacer(modifier = GlanceModifier.height(6.dp))
                 val reviewText = if (snapshot.dueReviewCount > 0) {
-                    " · ${snapshot.dueReviewCount} ôn tập đến hạn"
+                    localized.getString(R.string.widget_study_review_due, snapshot.dueReviewCount)
                 } else ""
                 Text(
-                    text = "Đang học: ${snapshot.learningCount} · Nắm vững: ${snapshot.masteredCount}/${snapshot.totalStudyCards}$reviewText",
+                    text = localized.getString(
+                        R.string.widget_study_footer,
+                        snapshot.learningCount,
+                        snapshot.masteredCount,
+                        snapshot.totalStudyCards,
+                        reviewText,
+                    ),
                     style = TextStyle(
                         color = if (snapshot.dueReviewCount > 0) WidgetAccentAmber else WidgetAccentBlue,
                         fontSize = 11.sp,

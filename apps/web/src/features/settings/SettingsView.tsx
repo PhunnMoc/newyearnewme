@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Calendar,
   Check,
+  Languages,
   Layers,
   Minus,
   Moon,
@@ -26,8 +27,15 @@ import {
   Wallet,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useYear } from "@/contexts/YearContext";
+import {
+  formatMonthName,
+  formatMonthShort,
+  type Locale,
+  type TranslationKey,
+} from "@/i18n";
 import { subscribeLocal, writeLocal } from "@/lib/data/storage";
 import { calculateFixedExpensesTotal } from "@/lib/domain";
 import type {
@@ -105,37 +113,40 @@ function getServerReminderPrefs(): ReminderPrefs {
 
 const RANK_FIELDS: Array<{
   key: keyof SavingRankThresholds;
-  label: string;
-  subtitle: string;
+  labelKey: TranslationKey;
+  subtitleKey: TranslationKey;
   dotClass: string;
 }> = [
   {
     key: "bronze",
-    label: "Hạng Đồng",
-    subtitle: "Mốc đạt chuẩn",
+    labelKey: "saving.rank.bronze",
+    subtitleKey: "saving.rank.bronzeSub",
     dotClass: "bg-rank-bronze",
   },
   {
     key: "silver",
-    label: "Hạng Bạc",
-    subtitle: "Vượt chuẩn",
+    labelKey: "saving.rank.silver",
+    subtitleKey: "saving.rank.silverSub",
     dotClass: "bg-rank-silver",
   },
   {
     key: "gold",
-    label: "Hạng Vàng",
-    subtitle: "Xuất sắc",
+    labelKey: "saving.rank.gold",
+    subtitleKey: "saving.rank.goldSub",
     dotClass: "bg-rank-gold",
   },
   {
     key: "diamond",
-    label: "Kim Cương",
-    subtitle: "Đột phá",
+    labelKey: "saving.rank.diamond",
+    subtitleKey: "saving.rank.diamondSub",
     dotClass: "bg-rank-diamond",
   },
 ];
 
-function formatTimestampLabel(ts: TimestampLike | undefined): string | null {
+function formatTimestampLabel(
+  ts: TimestampLike | undefined,
+  intlLocale: string
+): string | null {
   if (!ts) return null;
   let date: Date | null = null;
   if (ts instanceof Date) {
@@ -147,7 +158,7 @@ function formatTimestampLabel(ts: TimestampLike | undefined): string | null {
     if (!Number.isNaN(parsed.getTime())) date = parsed;
   }
   if (!date) return null;
-  return new Intl.DateTimeFormat("vi-VN", {
+  return new Intl.DateTimeFormat(intlLocale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -168,6 +179,7 @@ function getInitials(name: string | null | undefined, email: string | null | und
 export function SettingsView() {
   const { user, configured, signInWithGoogle, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { locale, intlLocale, setLocale, t } = useLocale();
   const { year, setYear } = useYear();
   const { settings, loading, saving, error, isPreviewMode, saveSettings } =
     useUserSettings();
@@ -183,7 +195,7 @@ export function SettingsView() {
   const [newExpenseAmount, setNewExpenseAmount] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [savedToast, setSavedToast] = useState(false);
-  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [syncedJustNow, setSyncedJustNow] = useState(false);
   const toastTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -208,8 +220,8 @@ export function SettingsView() {
   const isDirty = draft !== null;
 
   const fixedExpensesTotal = calculateFixedExpensesTotal(form.fixedExpenses);
-  const rankError = validateSavingRanks(form.savingRanks);
-  const formError = validateUserSettings(form);
+  const rankError = validateSavingRanks(form.savingRanks, locale);
+  const formError = validateUserSettings(form, locale);
 
   const updateForm = (updater: (prev: UserSettings) => UserSettings) => {
     setSubmitError(null);
@@ -233,6 +245,13 @@ export function SettingsView() {
     }
   };
 
+  const handleSelectLocale = (targetLocale: Locale) => {
+    if (locale !== targetLocale) {
+      setLocale(targetLocale);
+      triggerSavedBadge();
+    }
+  };
+
   const handleDefaultYearChange = (raw: string) => {
     const parsed = Number(raw);
     if (Number.isInteger(parsed) && parsed >= 2000 && parsed <= 2100) {
@@ -242,7 +261,7 @@ export function SettingsView() {
   };
 
   const handleSyncNow = () => {
-    setSyncNotice("vừa xong");
+    setSyncedJustNow(true);
     triggerSavedBadge();
   };
 
@@ -327,7 +346,7 @@ export function SettingsView() {
   };
 
   const handleSave = async () => {
-    const err = validateUserSettings(form);
+    const err = validateUserSettings(form, locale);
     if (err) {
       setSubmitError(err);
       return;
@@ -335,7 +354,7 @@ export function SettingsView() {
     setSubmitError(null);
     const result = await saveSettings(form);
     if (!result.ok) {
-      setSubmitError(result.error ?? "Không thể lưu cài đặt.");
+      setSubmitError(result.error ?? t("settings.errSave"));
       return;
     }
     setDraft(null);
@@ -345,8 +364,10 @@ export function SettingsView() {
   const weightDelta = Number(
     (form.weightGoal.targetKg - form.weightGoal.startKg).toFixed(1)
   );
-  const lastSyncedLabel =
-    syncNotice ?? formatTimestampLabel(form.googleCalendar?.lastSyncedAt) ?? "vừa xong";
+  const lastSyncedLabel = syncedJustNow
+    ? t("common.justNow")
+    : (formatTimestampLabel(form.googleCalendar?.lastSyncedAt, intlLocale) ??
+      t("common.justNow"));
   const accountInitials = getInitials(user?.displayName, user?.email);
 
   if (loading) {
@@ -365,11 +386,10 @@ export function SettingsView() {
       <header className="flex flex-col justify-between gap-4 border-b border-outline-variant pb-6 md:flex-row md:items-end">
         <div className="flex flex-col gap-1.5">
           <h1 className="font-editorial text-balance text-[28px] font-semibold leading-tight tracking-tight text-on-surface md:text-[40px]">
-            Cài đặt &amp; Tài khoản
+            {t("settings.title")}
           </h1>
           <p className="text-pretty text-sm text-on-surface-variant">
-            Quản lý tài khoản Google, đồng bộ thiết bị Android, giao diện, quy
-            tắc nhắc nhở và các mốc mục tiêu Chronicle.
+            {t("settings.subtitle")}
           </p>
         </div>
 
@@ -380,7 +400,7 @@ export function SettingsView() {
               className="tabular-metric inline-flex items-center gap-1.5 rounded-full bg-[var(--pastel-green-bg)] px-3 py-1 text-xs font-medium text-[var(--pastel-green-fg)]"
             >
               <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              Đã lưu thay đổi
+              {t("common.savedChanges")}
             </span>
           )}
           {isDirty && (
@@ -391,7 +411,7 @@ export function SettingsView() {
               className="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-low px-3 py-2 text-xs font-semibold text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface cursor-pointer disabled:opacity-50"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Hoàn tác
+              {t("common.undo")}
             </button>
           )}
           <button
@@ -401,7 +421,7 @@ export function SettingsView() {
             className="inline-flex items-center gap-1.5 rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity hover:opacity-90 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />
-            {saving ? "Đang lưu..." : "Lưu cài đặt"}
+            {saving ? t("common.saving") : t("settings.saveSettings")}
           </button>
         </div>
       </header>
@@ -416,14 +436,14 @@ export function SettingsView() {
         </div>
       )}
 
-      {/* Section 1: Tài khoản Google & Đồng bộ */}
+      {/* Section 1: Google Account & Sync */}
       <section
-        aria-label="Tài khoản Google"
+        aria-label={t("settings.googleSectionAria")}
         className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6"
       >
         <div className="flex items-center justify-between gap-2">
           <h2 className="font-editorial text-lg font-semibold text-on-surface">
-            Tài khoản Google
+            {t("settings.googleSectionTitle")}
           </h2>
           <span
             className={`tabular-metric inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-xs font-medium ${
@@ -432,7 +452,9 @@ export function SettingsView() {
                 : "bg-surface-high text-on-surface-variant"
             }`}
           >
-            {configured && user ? "Đã liên kết" : "Preview cục bộ"}
+            {configured && user
+              ? t("settings.linked")
+              : t("settings.localPreviewBadge")}
           </span>
         </div>
 
@@ -444,13 +466,13 @@ export function SettingsView() {
             <div className="flex min-w-0 flex-col">
               <span className="truncate text-sm font-semibold text-on-surface">
                 {configured && user
-                  ? (user.displayName ?? "Người dùng Google")
-                  : "Chế độ Preview cục bộ"}
+                  ? (user.displayName ?? t("settings.googleUserFallback"))
+                  : t("settings.localPreviewTitle")}
               </span>
               <span className="tabular-metric truncate text-xs text-on-surface-variant">
                 {configured && user
                   ? (user.email ?? "Firebase Auth")
-                  : "Dữ liệu lưu trên trình duyệt (localStorage)"}
+                  : t("settings.localPreviewDesc")}
               </span>
             </div>
           </div>
@@ -458,14 +480,14 @@ export function SettingsView() {
           {configured ? (
             <button
               type="button"
-              onClick={user ? signInWithGoogle : signInWithGoogle}
+              onClick={signInWithGoogle}
               className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-high cursor-pointer"
             >
-              {user ? "Đổi tài khoản Google" : "Đăng nhập Google"}
+              {user ? t("settings.switchGoogle") : t("settings.signInGoogle")}
             </button>
           ) : (
             <span className="tabular-metric shrink-0 rounded border border-outline-variant bg-surface-container px-3 py-1.5 text-xs text-on-surface-variant">
-              Offline Mode
+              {t("common.offlineMode")}
             </span>
           )}
         </div>
@@ -478,8 +500,8 @@ export function SettingsView() {
             />
             <span>
               {isPreviewMode
-                ? `Thiết bị đang đồng bộ: Trình duyệt cục bộ · Lần cuối: ${lastSyncedLabel}`
-                : `Thiết bị đang đồng bộ: Android newyearnewme · Lần cuối: ${lastSyncedLabel}`}
+                ? t("settings.syncDeviceLocal", { time: lastSyncedLabel })
+                : t("settings.syncDeviceAndroid", { time: lastSyncedLabel })}
             </span>
           </div>
           <button
@@ -488,24 +510,24 @@ export function SettingsView() {
             className="inline-flex items-center gap-1.5 self-start rounded border border-outline-variant bg-surface-lowest px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container cursor-pointer sm:self-auto"
           >
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Đồng bộ ngay
+            {t("settings.syncNow")}
           </button>
         </div>
       </section>
 
-      {/* Section 2: Giao diện & Năm mặc định */}
+      {/* Section 2: Appearance, Language & Default Year */}
       <section
-        aria-label="Giao diện và Năm mặc định"
+        aria-label={t("settings.appearanceAria")}
         className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6"
       >
         <h2 className="font-editorial text-lg font-semibold text-on-surface">
-          Giao diện &amp; Năm mặc định
+          {t("settings.appearanceTitle")}
         </h2>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-on-surface-variant">
-              Chế độ hiển thị
+              {t("settings.displayMode")}
             </span>
             <div className="grid grid-cols-2 gap-2">
               <button
@@ -519,7 +541,7 @@ export function SettingsView() {
                 }`}
               >
                 <Moon className="h-4 w-4" aria-hidden="true" />
-                <span>Tối (Dark)</span>
+                <span>{t("settings.themeDark")}</span>
               </button>
               <button
                 type="button"
@@ -532,7 +554,40 @@ export function SettingsView() {
                 }`}
               >
                 <Sun className="h-4 w-4" aria-hidden="true" />
-                <span>Sáng (Light)</span>
+                <span>{t("settings.themeLight")}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-on-surface-variant">
+              <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("settings.languageLabel")}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleSelectLocale("en")}
+                aria-pressed={locale === "en"}
+                className={`flex min-h-10 items-center justify-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  locale === "en"
+                    ? "border-primary bg-surface-container text-on-surface"
+                    : "border-outline-variant bg-surface-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                }`}
+              >
+                <span>{t("settings.languageEn")}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSelectLocale("vi")}
+                aria-pressed={locale === "vi"}
+                className={`flex min-h-10 items-center justify-center gap-1.5 rounded border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  locale === "vi"
+                    ? "border-primary bg-surface-container text-on-surface"
+                    : "border-outline-variant bg-surface-lowest text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                }`}
+              >
+                <span>{t("settings.languageVi")}</span>
               </button>
             </div>
           </div>
@@ -542,7 +597,7 @@ export function SettingsView() {
               htmlFor="default-year-input"
               className="text-xs font-medium text-on-surface-variant"
             >
-              Năm kế hoạch mặc định
+              {t("settings.defaultYearLabel")}
             </label>
             <input
               id="default-year-input"
@@ -557,23 +612,23 @@ export function SettingsView() {
         </div>
       </section>
 
-      {/* Section 3: Nhắc nhở & Quy tắc */}
+      {/* Section 3: Reminders & Rules */}
       <section
-        aria-label="Nhắc nhở và Quy tắc"
+        aria-label={t("settings.remindersAria")}
         className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6"
       >
         <h2 className="font-editorial text-lg font-semibold text-on-surface">
-          Nhắc nhở &amp; Quy tắc
+          {t("settings.remindersTitle")}
         </h2>
 
         <div className="flex flex-col gap-2.5">
           <label className="flex cursor-pointer items-center justify-between gap-4 rounded border border-outline-variant bg-surface-lowest p-3.5 transition-colors hover:bg-surface-container/50">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-semibold text-on-surface">
-                Nhắc ôn tập nhẹ (30 / 60 ngày)
+                {t("settings.remReviewTitle")}
               </span>
               <span className="text-xs text-on-surface-variant">
-                Tự động đưa Topic đã nắm vững vào hàng đợi ôn nhanh.
+                {t("settings.remReviewDesc")}
               </span>
             </div>
             <input
@@ -587,11 +642,10 @@ export function SettingsView() {
           <label className="flex cursor-pointer items-center justify-between gap-4 rounded border border-outline-variant bg-surface-lowest p-3.5 transition-colors hover:bg-surface-container/50">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-semibold text-on-surface">
-                Nhắc check-in cuối ngày trên Android
+                {t("settings.remAndroidTitle")}
               </span>
               <span className="text-xs text-on-surface-variant">
-                Gửi thông báo lúc 21:30 nếu chưa check-in thói quen hoặc biến
-                động.
+                {t("settings.remAndroidDesc")}
               </span>
             </div>
             <input
@@ -605,11 +659,10 @@ export function SettingsView() {
           <label className="flex cursor-pointer items-center justify-between gap-4 rounded border border-outline-variant bg-surface-lowest p-3.5 transition-colors hover:bg-surface-container/50">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-semibold text-on-surface">
-                Tự động tính Tích lũy ròng từ Biến động
+                {t("settings.remNetSavingTitle")}
               </span>
               <span className="text-xs text-on-surface-variant">
-                Cập nhật Cấu trúc tháng trên Web mỗi khi nhập biến động ở
-                Android.
+                {t("settings.remNetSavingDesc")}
               </span>
             </div>
             <input
@@ -622,7 +675,7 @@ export function SettingsView() {
         </div>
       </section>
 
-      {/* Section 4: Khoản cố định mặc định (Firestore-backed) */}
+      {/* Section 4: Default Fixed Expenses (Firestore-backed) */}
       <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6">
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant pb-4">
           <div className="flex items-start gap-2.5">
@@ -632,17 +685,16 @@ export function SettingsView() {
             />
             <div>
               <h2 className="font-editorial text-lg font-semibold text-on-surface">
-                Khoản cố định mặc định
+                {t("settings.fixedTitle")}
               </h2>
               <p className="mt-0.5 text-xs text-on-surface-variant">
-                Tự động nạp làm bản sao (snapshot) mỗi khi chốt sổ tiết kiệm
-                cuối tháng.
+                {t("settings.fixedDesc")}
               </p>
             </div>
           </div>
           <div className="text-right">
             <p className="text-[11px] uppercase tracking-wider text-outline">
-              Tổng cố định ({form.fixedExpenses.length}/100)
+              {t("settings.fixedTotal", { count: form.fixedExpenses.length })}
             </p>
             <p className="tabular-metric text-base font-semibold text-on-surface">
               {formatVnd(fixedExpensesTotal)}
@@ -653,8 +705,7 @@ export function SettingsView() {
         <div className="space-y-2.5">
           {form.fixedExpenses.length === 0 ? (
             <p className="rounded border border-dashed border-outline-variant bg-surface-lowest px-4 py-4 text-center text-xs text-outline">
-              Chưa có khoản cố định nào. Thêm tiền nhà, điện nước, gửi gia
-              đình... ở bên dưới.
+              {t("settings.fixedEmpty")}
             </p>
           ) : (
             form.fixedExpenses.map((item) => (
@@ -664,12 +715,12 @@ export function SettingsView() {
               >
                 <input
                   type="text"
-                  aria-label="Tên khoản cố định"
+                  aria-label={t("checkIn.expenseNameAria")}
                   value={item.name}
                   onChange={(e) =>
                     handleUpdateExpense(item.id, { name: e.target.value })
                   }
-                  placeholder="Tên khoản chi (VD: Tiền nhà)"
+                  placeholder={t("settings.fixedNamePlaceholder")}
                   className="w-full rounded border border-outline-variant bg-surface-low px-3 py-1.5 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
                 />
                 <div className="relative">
@@ -677,7 +728,9 @@ export function SettingsView() {
                     type="number"
                     min={0}
                     step={100000}
-                    aria-label={`Số tiền cho ${item.name}`}
+                    aria-label={t("checkIn.expenseAmountAria", {
+                      name: item.name,
+                    })}
                     value={item.amount}
                     onChange={(e) => {
                       const val =
@@ -699,8 +752,8 @@ export function SettingsView() {
                   <button
                     type="button"
                     onClick={() => handleDeleteExpense(item.id)}
-                    aria-label={`Xóa ${item.name}`}
-                    title="Xóa khoản cố định"
+                    aria-label={t("saving.deleteItemAria", { name: item.name })}
+                    title={t("settings.fixedDeleteTitle")}
                     className="inline-flex h-8 w-8 items-center justify-center rounded border border-outline-variant bg-surface-low text-on-surface-variant transition-colors hover:border-error/60 hover:text-error cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -722,7 +775,7 @@ export function SettingsView() {
                   handleAddFixedExpense();
                 }
               }}
-              placeholder="Thêm khoản mới (VD: Internet, Gym...)"
+              placeholder={t("settings.fixedAddPlaceholder")}
               className="w-full rounded border border-outline-variant bg-surface-lowest px-3 py-1.5 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
             />
             <div className="relative">
@@ -738,7 +791,7 @@ export function SettingsView() {
                     handleAddFixedExpense();
                   }
                 }}
-                placeholder="Số tiền (VND)"
+                placeholder={t("checkIn.amountPlaceholder")}
                 className="tabular-metric w-full rounded border border-outline-variant bg-surface-lowest py-1.5 pl-3 pr-8 text-right text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
               />
               <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-outline">
@@ -754,13 +807,13 @@ export function SettingsView() {
               className="inline-flex items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-lowest px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-high cursor-pointer disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Thêm
+              {t("common.add")}
             </button>
           </div>
         </div>
       </section>
 
-      {/* Section 5: 4 Mốc Rank Tiết kiệm */}
+      {/* Section 5: 4 Saving Rank Thresholds */}
       <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6">
         <div className="flex items-start gap-2.5 border-b border-outline-variant pb-4">
           <Trophy
@@ -769,18 +822,18 @@ export function SettingsView() {
           />
           <div>
             <h2 className="font-editorial text-lg font-semibold text-on-surface">
-              4 Mốc Rank Tiết kiệm
+              {t("settings.ranksTitle")}
             </h2>
             <p className="mt-0.5 text-xs text-on-surface-variant">
-              Hạng Đồng là mốc đạt chuẩn tháng. Thay đổi mốc mới không ảnh hưởng
-              lịch sử các tháng đã chốt sổ.
+              {t("settings.ranksDesc")}
             </p>
           </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {RANK_FIELDS.map(({ key, label, subtitle, dotClass }) => {
+          {RANK_FIELDS.map(({ key, labelKey, subtitleKey, dotClass }) => {
             const value = form.savingRanks[key];
+            const label = t(labelKey);
             return (
               <div
                 key={key}
@@ -796,7 +849,7 @@ export function SettingsView() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-on-surface-variant">
-                  {subtitle}
+                  {t(subtitleKey)}
                 </p>
                 <div className="relative mt-2.5">
                   <input
@@ -835,7 +888,7 @@ export function SettingsView() {
         )}
       </section>
 
-      {/* Section 6: Mục tiêu Cân nặng & WIP Limit Học tập */}
+      {/* Section 6: Weight Goal & Study WIP Limit */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {/* Weight Goal */}
         <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-low p-6">
@@ -846,10 +899,10 @@ export function SettingsView() {
             />
             <div>
               <h2 className="font-editorial text-lg font-semibold text-on-surface">
-                Mục tiêu Cân nặng
+                {t("settings.weightTitle")}
               </h2>
               <p className="mt-0.5 text-xs text-on-surface-variant">
-                Hiển thị đường mục tiêu trên biểu đồ Sức khỏe và widget Android.
+                {t("settings.weightDesc")}
               </p>
             </div>
           </div>
@@ -857,7 +910,7 @@ export function SettingsView() {
           <div className="grid grid-cols-2 gap-3">
             <label className="block space-y-1">
               <span className="text-xs font-medium text-on-surface-variant">
-                Bắt đầu (kg)
+                {t("settings.weightStartLabel")}
               </span>
               <input
                 type="number"
@@ -872,7 +925,7 @@ export function SettingsView() {
 
             <label className="block space-y-1">
               <span className="text-xs font-medium text-on-surface-variant">
-                Mục tiêu (kg)
+                {t("settings.weightTargetLabel")}
               </span>
               <input
                 type="number"
@@ -887,7 +940,7 @@ export function SettingsView() {
 
             <label className="block space-y-1">
               <span className="text-xs font-medium text-on-surface-variant">
-                Tháng đích
+                {t("settings.weightTargetMonth")}
               </span>
               <select
                 value={form.weightGoal.targetMonth}
@@ -900,7 +953,7 @@ export function SettingsView() {
                   const m = idx + 1;
                   return (
                     <option key={m} value={m}>
-                      Tháng {m}
+                      {formatMonthName(locale, m)}
                     </option>
                   );
                 })}
@@ -909,7 +962,7 @@ export function SettingsView() {
 
             <label className="block space-y-1">
               <span className="text-xs font-medium text-on-surface-variant">
-                Năm đích
+                {t("settings.weightTargetYear")}
               </span>
               <input
                 type="number"
@@ -926,11 +979,12 @@ export function SettingsView() {
           </div>
 
           <div className="flex items-center justify-between rounded border border-outline-variant bg-surface-lowest px-3 py-2 text-xs text-on-surface-variant">
-            <span>Lộ trình dự kiến</span>
+            <span>{t("settings.weightRoadmap")}</span>
             <span className="tabular-metric font-semibold text-on-surface">
               {form.weightGoal.startKg} → {form.weightGoal.targetKg} kg (
-              {weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg · T
-              {form.weightGoal.targetMonth}/{form.weightGoal.targetYear})
+              {weightDelta > 0 ? `+${weightDelta}` : weightDelta} kg ·{" "}
+              {formatMonthShort(locale, form.weightGoal.targetMonth)}/
+              {form.weightGoal.targetYear})
             </span>
           </div>
         </section>
@@ -945,11 +999,10 @@ export function SettingsView() {
               />
               <div>
                 <h2 className="font-editorial text-lg font-semibold text-on-surface">
-                  WIP Limit Học tập
+                  {t("settings.wipTitle")}
                 </h2>
                 <p className="mt-0.5 text-xs text-on-surface-variant">
-                  Giới hạn số thẻ tối đa trong cột &ldquo;Đang học&rdquo; trên
-                  Kanban Board (1–50).
+                  {t("settings.wipDesc")}
                 </p>
               </div>
             </div>
@@ -957,7 +1010,7 @@ export function SettingsView() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                aria-label="Giảm WIP Limit"
+                aria-label={t("settings.wipDecAria")}
                 onClick={() => handleWipChange(form.studyWipLimit - 1)}
                 disabled={form.studyWipLimit <= 1}
                 className="inline-flex h-9 w-9 items-center justify-center rounded border border-outline-variant bg-surface-lowest text-on-surface hover:bg-surface-container cursor-pointer disabled:opacity-40"
@@ -969,7 +1022,7 @@ export function SettingsView() {
                 min={1}
                 max={50}
                 step={1}
-                aria-label="WIP Limit Học tập"
+                aria-label={t("settings.wipTitle")}
                 value={form.studyWipLimit}
                 onChange={(e) => {
                   const val = Number(e.target.value);
@@ -984,7 +1037,7 @@ export function SettingsView() {
               />
               <button
                 type="button"
-                aria-label="Tăng WIP Limit"
+                aria-label={t("settings.wipIncAria")}
                 onClick={() => handleWipChange(form.studyWipLimit + 1)}
                 disabled={form.studyWipLimit >= 50}
                 className="inline-flex h-9 w-9 items-center justify-center rounded border border-outline-variant bg-surface-lowest text-on-surface hover:bg-surface-container cursor-pointer disabled:opacity-40"
@@ -992,7 +1045,7 @@ export function SettingsView() {
                 <Plus className="h-4 w-4" aria-hidden="true" />
               </button>
               <span className="text-xs text-on-surface-variant">
-                thẻ cùng lúc
+                {t("settings.wipUnit")}
               </span>
             </div>
           </div>
@@ -1009,17 +1062,17 @@ export function SettingsView() {
         </section>
       </div>
 
-      {/* Section 7: Vùng nguy hiểm (Isolated at bottom matching 14_web_settings_body.html) */}
+      {/* Section 7: Danger Zone */}
       <section
-        aria-label="Quản lý phiên đăng nhập"
+        aria-label={t("settings.dangerAria")}
         className="flex flex-col justify-between gap-4 rounded-lg border border-outline-variant bg-surface-low p-6 sm:flex-row sm:items-center"
       >
         <div className="flex flex-col gap-1">
           <h2 className="text-sm font-semibold text-error">
-            Đăng xuất tài khoản
+            {t("settings.dangerTitle")}
           </h2>
           <p className="text-xs text-on-surface-variant">
-            Ngắt kết nối phiên đăng nhập Google trên trình duyệt này.
+            {t("settings.dangerDesc")}
           </p>
         </div>
 
@@ -1029,7 +1082,7 @@ export function SettingsView() {
           disabled={!configured || !user}
           className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded border border-error px-4 py-2 text-xs font-semibold text-error transition-colors hover:bg-error-container hover:text-on-error-container cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
         >
-          Đăng xuất
+          {t("nav.signOut")}
         </button>
       </section>
     </div>

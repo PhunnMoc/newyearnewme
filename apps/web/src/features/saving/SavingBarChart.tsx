@@ -12,6 +12,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useLocale } from "@/contexts/LocaleContext";
+import { formatMonthName, formatMonthShort } from "@/i18n";
 import { formatCompactVnd, formatVnd } from "@/features/settings/useUserSettings";
 import type {
   MonthlySavingLog,
@@ -40,6 +42,7 @@ interface CustomTooltipProps {
 }
 
 function SavingChartTooltip({ active, payload, year }: CustomTooltipProps) {
+  const { locale, t } = useLocale();
   if (!active || !payload || payload.length === 0) return null;
   const datum = payload[0]?.payload;
   if (!datum) return null;
@@ -47,12 +50,13 @@ function SavingChartTooltip({ active, payload, year }: CustomTooltipProps) {
   const log = datum.log;
   const meta = SAVING_RANK_META[datum.rank];
   const isNegative = log ? log.savedAmount < 0 : false;
+  const monthName = formatMonthName(locale, datum.month);
 
   return (
     <div className="min-w-[210px] rounded-md border border-outline-variant bg-surface-high p-3 text-xs text-on-surface">
       <div className="flex items-center justify-between gap-3 border-b border-outline-variant/70 pb-2">
         <span className="font-semibold text-on-surface">
-          Tháng {datum.month}/{year}
+          {monthName}/{year}
         </span>
         {log ? (
           <span
@@ -64,17 +68,21 @@ function SavingChartTooltip({ active, payload, year }: CustomTooltipProps) {
                 backgroundColor: isNegative ? NEGATIVE_BAR_HEX : meta.hex,
               }}
             />
-            {meta.shortLabel}
+            {t(meta.shortLabelKey)}
           </span>
         ) : (
-          <span className="text-[11px] text-outline">Chưa check-in</span>
+          <span className="text-[11px] text-outline">
+            {t("saving.notCheckedIn")}
+          </span>
         )}
       </div>
 
       {log ? (
         <div className="mt-2 space-y-1">
           <div className="flex items-center justify-between gap-4">
-            <span className="text-on-surface-variant">Tiết kiệm</span>
+            <span className="text-on-surface-variant">
+              {t("checkIn.tooltipSaving")}
+            </span>
             <span
               className={`tabular-metric font-semibold ${
                 isNegative
@@ -86,19 +94,19 @@ function SavingChartTooltip({ active, payload, year }: CustomTooltipProps) {
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <span className="text-outline">Thu nhập</span>
+            <span className="text-outline">{t("checkIn.tooltipIncome")}</span>
             <span className="tabular-metric text-on-surface-variant">
               {formatVnd(log.income)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <span className="text-outline">Cố định</span>
+            <span className="text-outline">{t("checkIn.tooltipFixed")}</span>
             <span className="tabular-metric text-on-surface-variant">
               -{formatVnd(log.fixedExpensesTotal)}
             </span>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <span className="text-outline">Phát sinh</span>
+            <span className="text-outline">{t("checkIn.tooltipOther")}</span>
             <span className="tabular-metric text-on-surface-variant">
               -{formatVnd(log.otherExpenses)}
             </span>
@@ -106,12 +114,12 @@ function SavingChartTooltip({ active, payload, year }: CustomTooltipProps) {
         </div>
       ) : (
         <p className="mt-2 text-on-surface-variant">
-          Chưa có dữ liệu check-in cho tháng này.
+          {t("checkIn.tooltipEmpty")}
         </p>
       )}
 
       <p className="mt-2 border-t border-outline-variant/60 pt-1.5 text-[11px] text-outline">
-        Nhấn cột để chọn check-in Tháng {datum.month}
+        {t("checkIn.tooltipHint", { month: monthName })}
       </p>
     </div>
   );
@@ -132,20 +140,21 @@ export function SavingBarChart({
   selectedMonth,
   onSelectMonth,
 }: SavingBarChartProps) {
+  const { locale, t } = useLocale();
   const data = useMemo<ChartMonthDatum[]>(() => {
     return Array.from({ length: 12 }, (_, idx) => {
       const month = idx + 1;
       const log = savingsByMonth[month];
       return {
         month,
-        label: `T${month}`,
+        label: formatMonthShort(locale, month),
         savedAmount: log ? log.savedAmount : 0,
         hasLog: Boolean(log),
         rank: log ? log.rankSnapshot : "none",
         log,
       };
     });
-  }, [savingsByMonth]);
+  }, [savingsByMonth, locale]);
 
   const yDomain = useMemo<[number, number]>(() => {
     let minVal = 0;
@@ -163,10 +172,10 @@ export function SavingBarChart({
   }, [data, savingRanks.bronze]);
 
   const handleChartClick = (state: { activeLabel?: string | number }) => {
-    if (typeof state?.activeLabel === "string" && state.activeLabel.startsWith("T")) {
-      const parsed = Number(state.activeLabel.slice(1));
-      if (Number.isInteger(parsed) && parsed >= 1 && parsed <= 12) {
-        onSelectMonth(parsed);
+    if (typeof state?.activeLabel === "string") {
+      const match = data.find((d) => d.label === state.activeLabel);
+      if (match) {
+        onSelectMonth(match.month);
       }
     }
   };
@@ -176,16 +185,15 @@ export function SavingBarChart({
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant/70 pb-4">
         <div>
           <h2 className="font-editorial text-xl font-semibold text-on-surface">
-            Biểu đồ Tiết kiệm 12 Tháng — {year}
+            {t("checkIn.barChartTitle", { year })}
           </h2>
           <p className="mt-0.5 text-xs text-on-surface-variant">
-            Màu cột thể hiện bậc Rank đã chốt của từng tháng. Nhấn vào bất kỳ
-            tháng nào để mở phiếu Check-in bên dưới.
+            {t("checkIn.barChartSubtitle")}
           </p>
         </div>
         <div className="inline-flex items-center gap-2 rounded border border-outline-variant bg-surface-low px-2.5 py-1 text-xs text-on-surface-variant">
           <span className="h-0 w-4 border-t border-dashed border-rank-bronze" />
-          <span>Mốc chuẩn hiện tại:</span>
+          <span>{t("checkIn.currentStandard")}</span>
           <span className="tabular-metric font-semibold text-on-surface">
             {formatCompactVnd(savingRanks.bronze)}
           </span>
@@ -290,7 +298,7 @@ export function SavingBarChart({
             className="h-2.5 w-2.5 rounded-sm"
             style={{ backgroundColor: SAVING_RANK_META.none.hex }}
           />
-          <span>Chưa đạt</span>
+          <span>{t("saving.rank.noneShort")}</span>
           <span className="tabular-metric text-outline">
             &lt; {formatCompactVnd(savingRanks.bronze)}
           </span>
@@ -301,7 +309,7 @@ export function SavingBarChart({
             className="h-2.5 w-2.5 rounded-sm"
             style={{ backgroundColor: SAVING_RANK_META.bronze.hex }}
           />
-          <span>Đồng</span>
+          <span>{t("saving.rank.bronzeShort")}</span>
           <span className="tabular-metric text-outline">
             ≥ {formatCompactVnd(savingRanks.bronze)}
           </span>
@@ -312,7 +320,7 @@ export function SavingBarChart({
             className="h-2.5 w-2.5 rounded-sm"
             style={{ backgroundColor: SAVING_RANK_META.silver.hex }}
           />
-          <span>Bạc</span>
+          <span>{t("saving.rank.silverShort")}</span>
           <span className="tabular-metric text-outline">
             ≥ {formatCompactVnd(savingRanks.silver)}
           </span>
@@ -323,7 +331,7 @@ export function SavingBarChart({
             className="h-2.5 w-2.5 rounded-sm"
             style={{ backgroundColor: SAVING_RANK_META.gold.hex }}
           />
-          <span>Vàng</span>
+          <span>{t("saving.rank.goldShort")}</span>
           <span className="tabular-metric text-outline">
             ≥ {formatCompactVnd(savingRanks.gold)}
           </span>
@@ -334,7 +342,7 @@ export function SavingBarChart({
             className="h-2.5 w-2.5 rounded-sm"
             style={{ backgroundColor: SAVING_RANK_META.diamond.hex }}
           />
-          <span>Kim Cương</span>
+          <span>{t("saving.rank.diamondShort")}</span>
           <span className="tabular-metric text-outline">
             ≥ {formatCompactVnd(savingRanks.diamond)}
           </span>
@@ -345,7 +353,7 @@ export function SavingBarChart({
             className="h-2.5 w-2.5 rounded-sm"
             style={{ backgroundColor: NEGATIVE_BAR_HEX }}
           />
-          <span>Tiết kiệm âm</span>
+          <span>{t("checkIn.negativeSaving")}</span>
           <span className="tabular-metric text-outline">&lt; 0</span>
         </div>
       </div>

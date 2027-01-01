@@ -11,9 +11,11 @@ import {
   Globe,
   X,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
+import { formatDateShort } from "@/i18n";
 import { isReviewDue, toDate } from "@/lib/domain";
 import type { StudyCard, StudyFolder, StudyInboxItem } from "@/types/domain";
-import { formatDateDdMmYyyy, PASTEL_STYLES } from "./constants";
+import { PASTEL_STYLES } from "./constants";
 
 interface SupportPanelsProps {
   inbox: StudyInboxItem[];
@@ -38,6 +40,7 @@ export function SupportPanels({
   onCompleteReview,
   onSelectCard,
 }: SupportPanelsProps) {
+  const { locale, t } = useLocale();
   const [quickInput, setQuickInput] = useState("");
   const [adding, setAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -97,7 +100,7 @@ export function SupportPanels({
 
   return (
     <section
-      aria-label="Hộp hỗ trợ học tập"
+      aria-label={t("study.supportAria")}
       className="grid grid-cols-1 lg:grid-cols-2 gap-4"
     >
       {/* Panel 1: Braindump Inbox */}
@@ -106,7 +109,7 @@ export function SupportPanels({
           <div className="flex items-center gap-2 min-w-0">
             <Inbox className="h-4 w-4 shrink-0 text-on-surface-variant" />
             <h2 className="text-sm font-semibold text-on-surface truncate">
-              Hộp thư Braindump
+              {t("study.inboxTitle")}
             </h2>
           </div>
           <span
@@ -117,7 +120,7 @@ export function SupportPanels({
                 : undefined
             }
           >
-            {pendingInbox.length} chờ xếp
+            {t("study.inboxPendingCount", { count: pendingInbox.length })}
           </span>
         </div>
 
@@ -127,7 +130,7 @@ export function SupportPanels({
             value={quickInput}
             onChange={(e) => setQuickInput(e.target.value)}
             maxLength={2000}
-            placeholder="Quăng nhanh link, sách hoặc ý tưởng học..."
+            placeholder={t("study.inboxPlaceholder")}
             className="flex-1 min-w-0 rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
           />
           <button
@@ -136,14 +139,14 @@ export function SupportPanels({
             className="inline-flex items-center gap-1 rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs font-semibold text-on-surface transition-colors duration-120 hover:bg-surface-high disabled:opacity-40 cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            Thêm
+            {t("common.add")}
           </button>
         </form>
 
         <div className="mt-3 flex-1 space-y-2 max-h-44 overflow-y-auto pr-0.5">
           {pendingInbox.length === 0 ? (
             <p className="rounded border border-dashed border-outline-variant/70 px-3 py-4 text-center text-xs text-outline">
-              Hộp thư gọn gàng — chưa có ý tưởng nào chờ phân loại.
+              {t("study.inboxEmpty")}
             </p>
           ) : (
             pendingInbox.map((item) => (
@@ -177,15 +180,15 @@ export function SupportPanels({
                     onClick={() => onOpenConvertInbox(item)}
                     className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-[11px] font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 cursor-pointer"
                   >
-                    Tạo thẻ
+                    {t("study.inboxCreateCard")}
                     <ArrowRight className="h-3 w-3" />
                   </button>
                   <button
                     type="button"
                     disabled={busyId === item.id}
                     onClick={() => handleDismiss(item.id)}
-                    title="Bỏ qua"
-                    aria-label="Bỏ qua mục Braindump"
+                    title={t("study.inboxDismiss")}
+                    aria-label={t("study.inboxDismissAria")}
                     className="rounded border border-outline-variant p-1 text-outline transition-colors duration-120 hover:bg-surface-high hover:text-on-surface disabled:opacity-40 cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -203,7 +206,7 @@ export function SupportPanels({
           <div className="flex items-center gap-2 min-w-0">
             <RotateCw className="h-4 w-4 shrink-0 text-on-surface-variant" />
             <h2 className="text-sm font-semibold text-on-surface truncate">
-              Nhắc ôn tập nhẹ
+              {t("study.reviewTitle")}
             </h2>
           </div>
           <span
@@ -214,21 +217,23 @@ export function SupportPanels({
                 : PASTEL_STYLES.green.badgeStyle
             }
           >
-            {dueReviewCards.length} đến hạn
+            {t("study.reviewDueCount", { count: dueReviewCards.length })}
           </span>
         </div>
 
         <p className="mt-1.5 text-[11px] text-on-surface-variant">
-          Chủ đề đã nắm vững tự hiện lại sau chu kỳ 30 → 60 ngày để ôn nhanh.
+          {t("study.reviewDesc")}
         </p>
 
         <div className="mt-3 flex-1 space-y-2 max-h-44 overflow-y-auto pr-0.5">
           {dueReviewCards.length === 0 ? (
             <div className="rounded border border-dashed border-outline-variant/70 px-3 py-4 text-center text-xs text-outline">
-              <p>Không có chủ đề nào đến hạn ôn tập hôm nay.</p>
+              <p>{t("study.reviewEmpty")}</p>
               {nextUpcomingReviewDate && (
                 <p className="tabular-metric mt-1 text-[11px] text-on-surface-variant">
-                  Mốc ôn kế tiếp: {formatDateDdMmYyyy(nextUpcomingReviewDate)}
+                  {t("study.reviewNextDate", {
+                    date: formatDateShort(locale, nextUpcomingReviewDate),
+                  })}
                 </p>
               )}
             </div>
@@ -272,12 +277,12 @@ export function SupportPanels({
                         className="tabular-metric rounded px-1.5 py-0.5 text-[10px] font-medium"
                         style={PASTEL_STYLES.amber.badgeStyle}
                       >
-                        {interval} ngày
+                        {t("study.reviewDays", { days: interval })}
                       </span>
                       <span className="tabular-metric text-[11px] text-outline">
                         {overdueDays > 0
-                          ? `Quá hạn ${overdueDays} ngày`
-                          : "Đến hạn hôm nay"}
+                          ? t("study.reviewOverdue", { days: overdueDays })
+                          : t("study.reviewDueToday")}
                       </span>
                     </div>
                   </button>
@@ -288,7 +293,7 @@ export function SupportPanels({
                     className="inline-flex shrink-0 items-center gap-1 rounded border border-outline-variant bg-surface-low px-2.5 py-1.5 text-[11px] font-semibold text-on-surface transition-colors duration-120 hover:bg-surface-high disabled:opacity-40 cursor-pointer"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Đã ôn xong
+                    {t("study.reviewMarkDone")}
                   </button>
                 </div>
               );

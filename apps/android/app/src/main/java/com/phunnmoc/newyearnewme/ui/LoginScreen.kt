@@ -32,9 +32,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.phunnmoc.newyearnewme.R
 import com.phunnmoc.newyearnewme.ui.theme.ChronicleType
 import com.phunnmoc.newyearnewme.ui.theme.LocalChroniclePalette
 
@@ -77,7 +79,7 @@ fun LoginScreen(
                     modifier = Modifier.size(22.dp),
                 )
                 Text(
-                    text = "Chronicle",
+                    text = stringResource(R.string.app_name),
                     style = ChronicleType.TitleMd,
                     color = palette.onSurface,
                 )
@@ -111,21 +113,21 @@ fun LoginScreen(
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = "Đồng bộ Web & Android",
+                        text = stringResource(R.string.login_sync_badge),
                         style = ChronicleType.MonoSm,
                         color = palette.pastelBlueFg,
                     )
                 }
 
                 Text(
-                    text = "Đăng nhập Chronicle",
+                    text = stringResource(R.string.login_title),
                     style = ChronicleType.DisplayMobile,
                     color = palette.onSurface,
                     textAlign = TextAlign.Center,
                 )
 
                 Text(
-                    text = "Sử dụng tài khoản Google để đồng bộ kế hoạch 12 tháng, bảng Kanban học tập và quỹ tiết kiệm giữa Web và Android.",
+                    text = stringResource(R.string.login_subtitle),
                     style = ChronicleType.BodySm,
                     color = palette.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -178,7 +180,7 @@ fun LoginScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Đang kết nối Google...",
+                        text = stringResource(R.string.login_connecting),
                         style = ChronicleType.TitleMd,
                         color = palette.onSurface,
                     )
@@ -198,7 +200,7 @@ fun LoginScreen(
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Tiếp tục với Google",
+                        text = stringResource(R.string.login_continue_google),
                         style = ChronicleType.TitleMd,
                         color = palette.onSurface,
                     )
@@ -219,7 +221,7 @@ fun LoginScreen(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "Chỉ yêu cầu quyền đọc tên & email cơ bản",
+                        text = stringResource(R.string.login_permission_note),
                         style = ChronicleType.BodySm,
                         color = palette.onSurfaceVariant,
                     )
@@ -235,7 +237,7 @@ fun LoginScreen(
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = "Tự động đồng bộ dữ liệu với Web newyearnewme",
+                        text = stringResource(R.string.login_web_sync_note),
                         style = ChronicleType.BodySm,
                         color = palette.onSurfaceVariant,
                     )
@@ -254,12 +256,12 @@ fun LoginScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = "Chronicle · $planYear",
+                    text = stringResource(R.string.login_footer_year, planYear),
                     style = ChronicleType.MonoSm,
                     color = palette.onSurfaceVariant,
                 )
                 Text(
-                    text = "Firebase Realtime Sync",
+                    text = stringResource(R.string.login_footer_firebase),
                     style = ChronicleType.MonoSm,
                     color = palette.onSurfaceVariant,
                 )

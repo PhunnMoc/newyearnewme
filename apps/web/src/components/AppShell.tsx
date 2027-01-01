@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CloudCheck,
   Dumbbell,
+  Languages,
   LayoutGrid,
   LogOut,
   Moon,
@@ -16,24 +17,33 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useYear } from "@/contexts/YearContext";
+import type { TranslationKey } from "@/i18n";
 import { GoogleLoginView } from "./GoogleLoginView";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Home", icon: LayoutGrid },
-  { href: "/study", label: "Học tập", icon: BookOpen },
-  { href: "/health", label: "Sức khỏe", icon: Dumbbell },
-  { href: "/saving", label: "Tiết kiệm", icon: PiggyBank },
-  { href: "/settings", label: "Cài đặt", icon: SlidersHorizontal },
-] as const;
+const NAV_ITEMS: ReadonlyArray<{
+  href: string;
+  labelKey: TranslationKey;
+  icon: typeof LayoutGrid;
+}> = [
+  { href: "/", labelKey: "nav.home", icon: LayoutGrid },
+  { href: "/study", labelKey: "nav.study", icon: BookOpen },
+  { href: "/health", labelKey: "nav.health", icon: Dumbbell },
+  { href: "/saving", labelKey: "nav.saving", icon: PiggyBank },
+  { href: "/settings", labelKey: "nav.settings", icon: SlidersHorizontal },
+];
 
-const CATEGORY_LEGEND = [
-  { label: "Học tập", dotClass: "bg-cat-study" },
-  { label: "Sức khỏe", dotClass: "bg-cat-health" },
-  { label: "Tiết kiệm", dotClass: "bg-cat-saving" },
-  { label: "Khác", dotClass: "bg-cat-other" },
-] as const;
+const CATEGORY_LEGEND: ReadonlyArray<{
+  labelKey: TranslationKey;
+  dotClass: string;
+}> = [
+  { labelKey: "category.study", dotClass: "bg-cat-study" },
+  { labelKey: "category.health", dotClass: "bg-cat-health" },
+  { labelKey: "category.saving", dotClass: "bg-cat-saving" },
+  { labelKey: "category.other", dotClass: "bg-cat-other" },
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -41,11 +51,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     useAuth();
   const { year, setYear, availableYears } = useYear();
   const { theme, toggleTheme } = useTheme();
+  const { locale, toggleLocale, t } = useLocale();
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background text-on-surface-variant text-sm">
-        Đang tải Chronicle...
+        {t("common.loadingApp")}
       </div>
     );
   }
@@ -74,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
             </Link>
             <select
-              aria-label="Chọn năm"
+              aria-label={t("nav.selectYear")}
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
               className="tabular-metric rounded-sm bg-surface-high px-2 py-1 text-xs font-medium text-on-surface-variant focus:outline-none cursor-pointer"
@@ -88,8 +99,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           {/* Primary Navigation (5 items matching Stitch; /wallpaper highlights Home) */}
-          <nav aria-label="Điều hướng chính" className="flex flex-col gap-1">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          <nav aria-label={t("nav.primaryAria")} className="flex flex-col gap-1">
+            {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {
               const active =
                 href === "/"
                   ? pathname === "/" || pathname.startsWith("/wallpaper")
@@ -106,7 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span>{label}</span>
+                  <span>{t(labelKey)}</span>
                 </Link>
               );
             })}
@@ -115,16 +126,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           {/* Category Legend (2-col grid matching Stitch) */}
           <div className="flex flex-col gap-2.5 pt-4 border-t border-outline-variant">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-              Phân loại mục tiêu
+              {t("nav.goalCategories")}
             </span>
             <div className="grid grid-cols-2 gap-2">
               {CATEGORY_LEGEND.map((item) => (
                 <div
-                  key={item.label}
+                  key={item.labelKey}
                   className="flex items-center gap-1.5 text-xs text-on-surface-variant"
                 >
                   <span className={`h-2 w-2 rounded-full ${item.dotClass}`} />
-                  <span>{item.label}</span>
+                  <span>{t(item.labelKey)}</span>
                 </div>
               ))}
             </div>
@@ -136,37 +147,51 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
               <CloudCheck className="h-3.5 w-3.5 text-cat-health" />
-              <span>{configured ? "Đồng bộ Android" : "Local Preview"}</span>
+              <span>
+                {configured ? t("common.androidSync") : t("common.localPreview")}
+              </span>
             </div>
             <span className="tabular-metric text-xs text-on-surface-variant">
               v2.6
             </span>
           </div>
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="flex items-center gap-1.5 rounded border border-outline-variant px-2.5 py-1 text-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
-            >
-              {theme === "dark" ? (
-                <>
-                  <Sun className="h-3.5 w-3.5" /> Sáng
-                </>
-              ) : (
-                <>
-                  <Moon className="h-3.5 w-3.5" /> Tối
-                </>
-              )}
-            </button>
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex items-center gap-1.5 rounded border border-outline-variant px-2 py-1 text-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
+              >
+                {theme === "dark" ? (
+                  <>
+                    <Sun className="h-3.5 w-3.5" /> {t("nav.themeLight")}
+                  </>
+                ) : (
+                  <>
+                    <Moon className="h-3.5 w-3.5" /> {t("nav.themeDark")}
+                  </>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={toggleLocale}
+                aria-label={t("nav.toggleLanguage")}
+                title={t("nav.toggleLanguage")}
+                className="tabular-metric flex items-center gap-1 rounded border border-outline-variant px-2 py-1 text-xs font-semibold text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
+              >
+                <Languages className="h-3.5 w-3.5" />
+                {locale.toUpperCase()}
+              </button>
+            </div>
             {user && (
               <button
                 type="button"
                 onClick={signOut}
-                title="Đăng xuất"
+                title={t("nav.signOut")}
                 className="flex items-center gap-1 rounded px-2 py-1 text-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Thoát
+                {t("nav.signOutShort")}
               </button>
             )}
           </div>
@@ -185,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <div className="flex items-center gap-2">
             <select
-              aria-label="Chọn năm"
+              aria-label={t("nav.selectYear")}
               value={year}
               onChange={(e) => setYear(Number(e.target.value))}
               className="tabular-metric rounded-sm bg-surface-high px-2 py-1 text-xs"
@@ -198,8 +223,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             </select>
             <button
               type="button"
+              onClick={toggleLocale}
+              aria-label={t("nav.toggleLanguage")}
+              className="tabular-metric inline-flex items-center gap-1 rounded border border-outline-variant px-2 py-1 text-xs font-semibold text-on-surface-variant"
+            >
+              <Languages className="h-3.5 w-3.5" />
+              {locale.toUpperCase()}
+            </button>
+            <button
+              type="button"
               onClick={toggleTheme}
-              aria-label="Đổi giao diện"
+              aria-label={t("nav.toggleTheme")}
               className="rounded border border-outline-variant p-1.5 text-on-surface-variant"
             >
               {theme === "dark" ? (
@@ -213,10 +247,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         {/* Mobile Nav Strip */}
         <nav
-          aria-label="Điều hướng di động"
+          aria-label={t("nav.mobileAria")}
           className="flex lg:hidden items-center gap-1 overflow-x-auto border-b border-outline-variant bg-surface-low px-4 py-2"
         >
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {
             const active =
               href === "/"
                 ? pathname === "/" || pathname.startsWith("/wallpaper")
@@ -232,7 +266,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {label}
+                {t(labelKey)}
               </Link>
             );
           })}

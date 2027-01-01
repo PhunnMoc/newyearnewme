@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { Check, FolderPlus, Pencil, Trash2, X } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import type { PastelColor, StudyCard, StudyFolder } from "@/types/domain";
 import { PASTEL_COLORS, PASTEL_STYLES } from "./constants";
 
@@ -26,6 +27,7 @@ export function FolderManagerModal({
   onDeleteFolder,
   onClose,
 }: FolderManagerModalProps) {
+  const { t } = useLocale();
   const [newName, setNewName] = useState("");
   const [newColor, setNewColor] = useState<PastelColor>("blue");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function FolderManagerModal({
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) {
-      setError("Vui lòng nhập tên chủ đề.");
+      setError(t("folderModal.errEmpty"));
       return;
     }
     setError(null);
@@ -51,7 +53,7 @@ export function FolderManagerModal({
       await onCreateFolder(newName.trim(), newColor);
       setNewName("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tạo chủ đề.");
+      setError(err instanceof Error ? err.message : t("folderModal.errCreate"));
     } finally {
       setBusy(false);
     }
@@ -66,7 +68,7 @@ export function FolderManagerModal({
 
   const handleSaveEdit = async (folderId: string) => {
     if (!editName.trim()) {
-      setError("Tên chủ đề không được để trống.");
+      setError(t("folderModal.errEmptyEdit"));
       return;
     }
     setError(null);
@@ -75,7 +77,7 @@ export function FolderManagerModal({
       await onUpdateFolder(folderId, editName.trim(), editColor);
       setEditingId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể cập nhật.");
+      setError(err instanceof Error ? err.message : t("folderModal.errUpdate"));
     } finally {
       setBusy(false);
     }
@@ -87,7 +89,7 @@ export function FolderManagerModal({
     try {
       await onDeleteFolder(folderId);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể xoá chủ đề.");
+      setError(err instanceof Error ? err.message : t("folderModal.errDelete"));
     } finally {
       setBusy(false);
     }
@@ -111,13 +113,13 @@ export function FolderManagerModal({
               id="folder-manager-title"
               className="font-editorial text-xl font-semibold text-on-surface"
             >
-              Quản lý Chủ đề / Folder
+              {t("folderModal.title")}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("common.close")}
             className="rounded p-1 text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -130,14 +132,14 @@ export function FolderManagerModal({
           className="mt-4 rounded border border-outline-variant bg-surface-low p-3.5 space-y-3"
         >
           <p className="text-xs font-semibold text-on-surface">
-            Thêm chủ đề mới
+            {t("folderModal.addNew")}
           </p>
           <input
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             maxLength={100}
-            placeholder="VD: System Design, Ngoại ngữ, Sách..."
+            placeholder={t("folderModal.placeholder")}
             className="w-full rounded border border-outline-variant bg-surface-container px-2.5 py-1.5 text-xs text-on-surface placeholder:text-outline focus:border-outline focus:outline-none"
           />
           <div className="flex items-center justify-between gap-2">
@@ -145,12 +147,13 @@ export function FolderManagerModal({
               {PASTEL_COLORS.map((color) => {
                 const active = newColor === color;
                 const style = PASTEL_STYLES[color];
+                const colorLabel = t(style.labelKey);
                 return (
                   <button
                     key={color}
                     type="button"
-                    title={style.label}
-                    aria-label={style.label}
+                    title={colorLabel}
+                    aria-label={colorLabel}
                     onClick={() => setNewColor(color)}
                     className={`h-6 w-6 rounded-full border-2 transition-transform cursor-pointer ${
                       active
@@ -167,7 +170,7 @@ export function FolderManagerModal({
               disabled={!newName.trim() || busy}
               className="rounded bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 disabled:opacity-40 cursor-pointer"
             >
-              + Tạo chủ đề
+              {t("folderModal.createBtn")}
             </button>
           </div>
         </form>
@@ -198,6 +201,8 @@ export function FolderManagerModal({
                         <button
                           key={color}
                           type="button"
+                          title={t(PASTEL_STYLES[color].labelKey)}
+                          aria-label={t(PASTEL_STYLES[color].labelKey)}
                           onClick={() => setEditColor(color)}
                           className={`h-5 w-5 rounded-full border-2 cursor-pointer ${
                             editColor === color
@@ -216,7 +221,7 @@ export function FolderManagerModal({
                         onClick={() => setEditingId(null)}
                         className="rounded px-2 py-1 text-[11px] text-on-surface-variant hover:bg-surface-high cursor-pointer"
                       >
-                        Huỷ
+                        {t("common.cancel")}
                       </button>
                       <button
                         type="button"
@@ -225,7 +230,7 @@ export function FolderManagerModal({
                         className="inline-flex items-center gap-1 rounded bg-primary px-2 py-1 text-[11px] font-semibold text-on-primary cursor-pointer"
                       >
                         <Check className="h-3 w-3" />
-                        Lưu
+                        {t("common.save")}
                       </button>
                     </div>
                   </div>
@@ -254,7 +259,7 @@ export function FolderManagerModal({
                   <button
                     type="button"
                     onClick={() => startEdit(folder)}
-                    title="Sửa chủ đề"
+                    title={t("folderModal.editTitle")}
                     className="rounded p-1 text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
                   >
                     <Pencil className="h-3.5 w-3.5" />
@@ -265,10 +270,10 @@ export function FolderManagerModal({
                     onClick={() => handleDelete(folder.id)}
                     title={
                       cardCount > 0
-                        ? "Không thể xoá chủ đề đang có thẻ"
+                        ? t("folderModal.deleteHasCards")
                         : folders.length <= 1
-                        ? "Cần giữ lại ít nhất 1 chủ đề"
-                        : "Xoá chủ đề"
+                        ? t("folderModal.deleteLast")
+                        : t("folderModal.deleteTitle")
                     }
                     className="rounded p-1 text-on-surface-variant hover:bg-surface-high hover:text-error disabled:opacity-35 cursor-pointer"
                   >
@@ -292,7 +297,7 @@ export function FolderManagerModal({
             onClick={onClose}
             className="rounded border border-outline-variant px-3.5 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-high cursor-pointer"
           >
-            Xong
+            {t("common.done")}
           </button>
         </div>
       </div>

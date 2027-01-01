@@ -43,9 +43,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.phunnmoc.newyearnewme.R
 import com.phunnmoc.newyearnewme.data.PlannerState
 import com.phunnmoc.newyearnewme.domain.GoalCategory
 import com.phunnmoc.newyearnewme.domain.GoalProgressCalculator
@@ -78,19 +80,19 @@ fun TodayScreen(
 ) {
     val palette = LocalChroniclePalette.current
     val today = remember { LocalDate.now() }
-    val dayOfWeekVi = remember(today) {
+    val dayOfWeekLabel = stringResource(
         when (today.dayOfWeek) {
-            DayOfWeek.MONDAY -> "Thứ Hai"
-            DayOfWeek.TUESDAY -> "Thứ Ba"
-            DayOfWeek.WEDNESDAY -> "Thứ Tư"
-            DayOfWeek.THURSDAY -> "Thứ Năm"
-            DayOfWeek.FRIDAY -> "Thứ Sáu"
-            DayOfWeek.SATURDAY -> "Thứ Bảy"
-            DayOfWeek.SUNDAY -> "Chủ Nhật"
+            DayOfWeek.MONDAY -> R.string.day_monday
+            DayOfWeek.TUESDAY -> R.string.day_tuesday
+            DayOfWeek.WEDNESDAY -> R.string.day_wednesday
+            DayOfWeek.THURSDAY -> R.string.day_thursday
+            DayOfWeek.FRIDAY -> R.string.day_friday
+            DayOfWeek.SATURDAY -> R.string.day_saturday
+            DayOfWeek.SUNDAY -> R.string.day_sunday
         }
-    }
-    val dateHeader = remember(today) {
-        "$dayOfWeekVi · ${today.format(DateTimeFormatter.ofPattern("dd/MM"))}"
+    )
+    val dateHeader = remember(today, dayOfWeekLabel) {
+        "$dayOfWeekLabel · ${today.format(DateTimeFormatter.ofPattern("dd/MM"))}"
     }
     val weekInfo = remember(today) { IsoWeek.fromDate(today) }
     val todayStr = remember(today) { today.format(DateTimeFormatter.ISO_LOCAL_DATE) }
@@ -146,7 +148,7 @@ fun TodayScreen(
         item {
             ChronicleHeader(
                 eyebrow = dateHeader,
-                title = "Check-in & Widgets",
+                title = stringResource(R.string.today_title),
                 trailing = {
                     Row(
                         modifier = Modifier
@@ -181,8 +183,16 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Thói quen hôm nay", style = ChronicleType.TitleMd, color = palette.onSurface)
-                    Text("Chạm để lưu", style = ChronicleType.MonoSm, color = palette.onSurfaceVariant)
+                    Text(
+                        text = stringResource(R.string.today_habits_title),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.today_tap_to_save),
+                        style = ChronicleType.MonoSm,
+                        color = palette.onSurfaceVariant,
+                    )
                 }
 
                 Row(
@@ -190,7 +200,7 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickHabitTile(
-                        label = "Học 60p",
+                        label = stringResource(R.string.today_habit_study),
                         icon = Icons.Outlined.CheckCircle,
                         active = state.studiedToday60m,
                         activeBg = palette.pastelBlueBg,
@@ -199,7 +209,7 @@ fun TodayScreen(
                         modifier = Modifier.weight(1f),
                     )
                     QuickHabitTile(
-                        label = "Gym +1",
+                        label = stringResource(R.string.today_habit_gym),
                         icon = Icons.Outlined.FitnessCenter,
                         active = currentHealth.gymCount >= HealthStreakCalculator.GYM_WEEKLY_TARGET,
                         activeBg = palette.pastelGreenBg,
@@ -208,7 +218,7 @@ fun TodayScreen(
                         modifier = Modifier.weight(1f),
                     )
                     QuickHabitTile(
-                        label = "Ăn ngoài",
+                        label = stringResource(R.string.today_habit_eating_out),
                         icon = Icons.Outlined.Restaurant,
                         active = currentHealth.eatingOutCount > HealthStreakCalculator.EATING_OUT_WEEKLY_LIMIT,
                         activeBg = palette.pastelCoralBg,
@@ -220,7 +230,7 @@ fun TodayScreen(
             }
         }
 
-        // Section 1b: Quăng nhanh Braindump -> Web Inbox
+        // Section 1b: Quick Braindump -> Web Inbox
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
@@ -228,8 +238,16 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Quăng nhanh Braindump", style = ChronicleType.TitleMd, color = palette.onSurface)
-                    Text("Gửi → Web Inbox", style = ChronicleType.MonoSm, color = palette.pastelBlueFg)
+                    Text(
+                        text = stringResource(R.string.today_braindump_title),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.today_braindump_dest),
+                        style = ChronicleType.MonoSm,
+                        color = palette.pastelBlueFg,
+                    )
                 }
                 BraindumpBox(
                     value = braindumpInput,
@@ -237,7 +255,7 @@ fun TodayScreen(
                         braindumpInput = it
                         sentFeedback = false
                     },
-                    placeholder = "Link, sách hoặc ý tưởng muốn học...",
+                    placeholder = stringResource(R.string.today_braindump_placeholder),
                     onSubmit = {
                         if (braindumpInput.isNotBlank()) {
                             onSubmitBraindump(braindumpInput)
@@ -246,12 +264,12 @@ fun TodayScreen(
                         }
                     },
                     sentFeedback = sentFeedback,
-                    feedbackText = "Đã gửi vào Inbox Web — cuối tuần mở Web để xếp lịch theo tuần.",
+                    feedbackText = stringResource(R.string.today_braindump_feedback),
                 )
             }
         }
 
-        // Section 2: Tổng quan hôm nay (4 Stitch 24dp cards)
+        // Section 2: Today's Overview (4 Stitch 24dp cards)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -259,8 +277,16 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Tổng quan hôm nay", style = ChronicleType.TitleMd, color = palette.onSurface)
-                    Text("Material You · 24dp", style = ChronicleType.LabelSm, color = palette.onSurfaceVariant)
+                    Text(
+                        text = stringResource(R.string.today_overview_title),
+                        style = ChronicleType.TitleMd,
+                        color = palette.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.today_overview_badge),
+                        style = ChronicleType.LabelSm,
+                        color = palette.onSurfaceVariant,
+                    )
                 }
 
                 // Card 1: Health & Streak (4x2)
@@ -280,7 +306,11 @@ fun TodayScreen(
                                 tint = palette.catHealth,
                                 modifier = Modifier.size(18.dp),
                             )
-                            Text("Gym", style = ChronicleType.TitleMd, color = palette.onSurface)
+                            Text(
+                                text = stringResource(R.string.today_gym_label),
+                                style = ChronicleType.TitleMd,
+                                color = palette.onSurface,
+                            )
                             Text(
                                 text = "(${currentHealth.gymCount}/${HealthStreakCalculator.GYM_WEEKLY_TARGET})",
                                 style = ChronicleType.MonoSm,
@@ -340,7 +370,11 @@ fun TodayScreen(
                                 tint = palette.catSaving,
                                 modifier = Modifier.size(18.dp),
                             )
-                            Text("Ăn ngoài", style = ChronicleType.TitleMd, color = palette.onSurface)
+                            Text(
+                                text = stringResource(R.string.today_eating_out_label),
+                                style = ChronicleType.TitleMd,
+                                color = palette.onSurface,
+                            )
                             Text(
                                 text = "(${currentHealth.eatingOutCount}/${HealthStreakCalculator.EATING_OUT_WEEKLY_LIMIT})",
                                 style = ChronicleType.MonoSm,
@@ -393,19 +427,23 @@ fun TodayScreen(
                     ) {
                         val weightLabel = latestWeight?.let { formatMillions1(it) } ?: "--"
                         Text(
-                            text = "Cân nặng: $weightLabel / ${formatMillions1(state.settings.weightGoal.targetKg)} kg",
+                            text = stringResource(
+                                R.string.today_weight_summary,
+                                weightLabel,
+                                formatMillions1(state.settings.weightGoal.targetKg),
+                            ),
                             style = ChronicleType.BodySm,
                             color = palette.onSurfaceVariant,
                         )
                         Text(
-                            text = "Chi tiết →",
+                            text = stringResource(R.string.common_details_arrow),
                             style = ChronicleType.MonoSm,
                             color = palette.onSurfaceVariant,
                         )
                     }
                 }
 
-                // Card 2: Lịch học gần nhất
+                // Card 2: Upcoming Study Schedule
                 ChronicleCard(onClick = onOpenStudy) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -413,12 +451,12 @@ fun TodayScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Lịch học gần nhất",
+                            text = stringResource(R.string.today_study_schedule_title),
                             style = ChronicleType.LabelLg,
                             color = palette.catStudy,
                         )
                         Text(
-                            text = "Tuần ${weekInfo.isoWeek}",
+                            text = stringResource(R.string.today_week_label, weekInfo.isoWeek),
                             style = ChronicleType.MonoSm,
                             color = palette.onSurfaceVariant,
                         )
@@ -426,7 +464,7 @@ fun TodayScreen(
 
                     if (weekSessions.isEmpty()) {
                         Text(
-                            text = "Chưa có lịch học tuần này — chạm để mở Học tập.",
+                            text = stringResource(R.string.today_study_empty),
                             style = ChronicleType.BodySm,
                             color = palette.onSurfaceVariant,
                         )
@@ -491,7 +529,7 @@ fun TodayScreen(
                     }
                 }
 
-                // Card 3: Hạng Tiết kiệm
+                // Card 3: Saving Rank
                 val rankColor = when (currentRank) {
                     SavingRank.DIAMOND -> palette.rankDiamond
                     SavingRank.GOLD -> palette.rankGold
@@ -537,12 +575,16 @@ fun TodayScreen(
                             verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
                             Text(
-                                text = "${SavingRankCalculator.rankLabelVi(currentRank)} · ${formatMillions1(netMonthMillions)}M",
+                                text = "${stringResource(rankLabelRes(currentRank))} · ${formatMillions1(netMonthMillions)}M",
                                 style = ChronicleType.TitleMd,
                                 color = rankPillFg,
                             )
                             Text(
-                                text = "Tích lũy năm: ${SavingRankCalculator.formatMillions(savingSummary.totalSaved)} · ${savingSummary.standardMonthsCount}/12 đạt chuẩn",
+                                text = stringResource(
+                                    R.string.today_saving_year_summary,
+                                    SavingRankCalculator.formatMillions(savingSummary.totalSaved),
+                                    savingSummary.standardMonthsCount,
+                                ),
                                 style = ChronicleType.BodySm,
                                 color = palette.onSurfaceVariant,
                                 maxLines = 1,
@@ -552,7 +594,7 @@ fun TodayScreen(
                     }
                 }
 
-                // Card 4: Tiến độ Năm (2-column split)
+                // Card 4: Year Progress (2-column split)
                 ChronicleCard(onClick = onOpenYear) {
                     Row(
                         modifier = Modifier
@@ -593,7 +635,11 @@ fun TodayScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
-                                    Text("Năm", style = ChronicleType.MonoSm, color = palette.onSurface)
+                                    Text(
+                                        text = stringResource(R.string.today_year_label),
+                                        style = ChronicleType.MonoSm,
+                                        color = palette.onSurface,
+                                    )
                                     Text("${timeProgress.percent}%", style = ChronicleType.MonoSm, color = palette.onSurface)
                                 }
                                 ChronicleProgressBar(
@@ -605,7 +651,11 @@ fun TodayScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                 ) {
-                                    Text("Mục tiêu", style = ChronicleType.MonoSm, color = palette.onSurface)
+                                    Text(
+                                        text = stringResource(R.string.today_goals_label),
+                                        style = ChronicleType.MonoSm,
+                                        color = palette.onSurface,
+                                    )
                                     Text("${goalSummary.percent}%", style = ChronicleType.MonoSm, color = palette.pastelGreenFg)
                                 }
                                 ChronicleProgressBar(
@@ -629,13 +679,13 @@ fun TodayScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
-                                text = "Deadline gần",
+                                text = stringResource(R.string.today_deadlines_title),
                                 style = ChronicleType.LabelSm,
                                 color = palette.onSurfaceVariant,
                             )
                             if (upcomingDeadlines.isEmpty()) {
                                 Text(
-                                    text = "Đã hoàn thành mục tiêu sắp tới.",
+                                    text = stringResource(R.string.today_deadlines_empty),
                                     style = ChronicleType.BodySm,
                                     color = palette.onSurfaceVariant,
                                 )

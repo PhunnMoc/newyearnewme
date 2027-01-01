@@ -13,6 +13,8 @@ import {
   Square,
   X,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
+import { getWeekdayShortLabels } from "@/i18n";
 import {
   getIsoWeekDates,
   getIsoWeekInfo,
@@ -31,7 +33,6 @@ import {
   formatYmdToDdMm,
   getNextIsoWeekKey,
   PASTEL_STYLES,
-  WEEKDAY_SHORT_LABELS,
 } from "./constants";
 import {
   isGoogleCalendarConfigured,
@@ -76,6 +77,9 @@ export function WeeklyCalendarModal({
   onSaveGoogleEventIds,
   onClose,
 }: WeeklyCalendarModalProps) {
+  const { locale, t } = useLocale();
+  const weekdayLabels = getWeekdayShortLabels(locale);
+
   const [selectedWeekKey, setSelectedWeekKey] = useState(initialWeekKey);
   const [manualFocusIdsByWeek, setManualFocusIdsByWeek] = useState<
     Record<string, string[]>
@@ -198,7 +202,10 @@ export function WeeklyCalendarModal({
     if (!isGoogleCalendarConfigured()) {
       setSyncState({
         status: "info",
-        message: `Sẵn sàng đồng bộ ${weekSessions.length} buổi All-day lên sub-calendar "${calendarName}". Cấu hình NEXT_PUBLIC_GOOGLE_CLIENT_ID (Google Identity Services OAuth — Issue #11) để kích hoạt đồng bộ trực tiếp.`,
+        message: t("weeklyCal.syncNotConfiguredMsg", {
+          count: weekSessions.length,
+          calendarName,
+        }),
       });
       return;
     }
@@ -206,15 +213,14 @@ export function WeeklyCalendarModal({
     if (weekSessions.length === 0) {
       setSyncState({
         status: "info",
-        message:
-          "Tuần này chưa có buổi Research nào để đồng bộ lên Google Calendar.",
+        message: t("weeklyCal.syncEmptyMsg"),
       });
       return;
     }
 
     setSyncState({
       status: "syncing",
-      message: "Đang kết nối Google Calendar...",
+      message: t("weeklyCal.syncConnecting"),
     });
 
     try {
@@ -225,15 +231,16 @@ export function WeeklyCalendarModal({
       await onSaveGoogleEventIds(result.eventIdsBySessionId);
       setSyncState({
         status: "success",
-        message: `Đã đồng bộ ${result.syncedCount} sự kiện All-day lên "${result.calendarName}".`,
+        message: t("weeklyCal.syncSuccess", {
+          count: result.syncedCount,
+          calendarName: result.calendarName,
+        }),
       });
     } catch (err) {
       setSyncState({
         status: "error",
         message:
-          err instanceof Error
-            ? err.message
-            : "Đồng bộ Google Calendar thất bại.",
+          err instanceof Error ? err.message : t("weeklyCal.syncError"),
       });
     }
   };
@@ -265,11 +272,10 @@ export function WeeklyCalendarModal({
                 id="weekly-calendar-title"
                 className="font-editorial text-xl font-semibold text-on-surface"
               >
-                Xếp lịch Research theo tuần
+                {t("weeklyCal.title")}
               </h2>
               <p className="text-xs text-on-surface-variant">
-                Lịch All-day (Thứ 2 → Chủ nhật) — chọn thẻ rồi bấm vào ngày để
-                gắn hoặc gỡ.
+                {t("weeklyCal.subtitle")}
               </p>
             </div>
           </div>
@@ -281,20 +287,20 @@ export function WeeklyCalendarModal({
               disabled={syncState.status === "syncing"}
               title={
                 gcalConfigured
-                  ? 'Đồng bộ 1 chiều All-day lên sub-calendar "Yearly Study Plan"'
-                  : "Chưa cấu hình NEXT_PUBLIC_GOOGLE_CLIENT_ID — bấm để xem hướng dẫn"
+                  ? t("weeklyCal.syncTitleConfigured")
+                  : t("weeklyCal.syncTitleUnconfigured")
               }
               className="inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-low px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors duration-120 hover:bg-surface-high disabled:opacity-50 cursor-pointer"
             >
               <CalendarSync className="h-3.5 w-3.5" />
               {syncState.status === "syncing"
-                ? "Đang đồng bộ..."
-                : "Sync Google Calendar"}
+                ? t("weeklyCal.syncing")
+                : t("weeklyCal.syncGcal")}
             </button>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={t("common.close")}
               className="rounded p-1.5 text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
             >
               <X className="h-4 w-4" />
@@ -323,7 +329,7 @@ export function WeeklyCalendarModal({
               <button
                 type="button"
                 onClick={() => setSyncState({ status: "idle", message: null })}
-                aria-label="Đóng thông báo"
+                aria-label={t("weeklyCal.closeNotice")}
                 className="shrink-0 opacity-75 hover:opacity-100 cursor-pointer"
               >
                 <X className="h-3.5 w-3.5" />
@@ -342,12 +348,15 @@ export function WeeklyCalendarModal({
                 className="inline-flex items-center gap-1 rounded border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-medium text-on-surface hover:bg-surface-high cursor-pointer"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
-                Tuần trước
+                {t("weeklyCal.prevWeek")}
               </button>
 
               <div className="px-2 text-center">
                 <span className="tabular-metric text-sm font-semibold text-on-surface">
-                  Tuần {parsedWeek?.isoWeek ?? "—"} ({rangeLabel})
+                  {t("common.weekWithNumber", {
+                    week: parsedWeek?.isoWeek ?? "—",
+                  })}{" "}
+                  ({rangeLabel})
                 </span>
                 <span className="tabular-metric ml-2 text-xs text-outline">
                   {selectedWeekKey}
@@ -361,7 +370,7 @@ export function WeeklyCalendarModal({
                 }
                 className="inline-flex items-center gap-1 rounded border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-medium text-on-surface hover:bg-surface-high cursor-pointer"
               >
-                Tuần sau
+                {t("weeklyCal.nextWeek")}
                 <ChevronRight className="h-3.5 w-3.5" />
               </button>
 
@@ -371,13 +380,16 @@ export function WeeklyCalendarModal({
                   onClick={() => setSelectedWeekKey(currentIsoWeekKey)}
                   className="rounded border border-outline-variant px-2 py-1 text-xs text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
                 >
-                  Tuần này
+                  {t("weeklyCal.thisWeek")}
                 </button>
               )}
             </div>
 
             <span className="tabular-metric text-xs text-on-surface-variant">
-              Hoàn thành: {completedCount}/{weekSessions.length} buổi All-day
+              {t("weeklyCal.completedSessions", {
+                done: completedCount,
+                total: weekSessions.length,
+              })}
             </span>
           </div>
 
@@ -386,10 +398,13 @@ export function WeeklyCalendarModal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-on-surface">
-                  Thẻ tập trung tuần này
+                  {t("weeklyCal.focusCardsTitle")}
                 </h3>
                 <span className="tabular-metric rounded bg-surface-container px-2 py-0.5 text-[11px] font-semibold text-on-surface-variant">
-                  Đã chọn {focusedCards.length}/{MAX_WEEK_FOCUS_CARDS} thẻ
+                  {t("weeklyCal.selectedCount", {
+                    count: focusedCards.length,
+                    max: MAX_WEEK_FOCUS_CARDS,
+                  })}
                 </span>
               </div>
 
@@ -399,7 +414,9 @@ export function WeeklyCalendarModal({
                 className="inline-flex items-center gap-1 rounded border border-outline-variant bg-surface-container px-2.5 py-1 text-xs font-semibold text-on-surface hover:bg-surface-high cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
-                {showCardPicker ? "Ẩn danh sách thẻ" : "Chọn thẻ từ Kanban"}
+                {showCardPicker
+                  ? t("weeklyCal.hidePicker")
+                  : t("weeklyCal.showPicker")}
               </button>
             </div>
 
@@ -407,7 +424,7 @@ export function WeeklyCalendarModal({
             <div className="mt-3 flex flex-wrap gap-2">
               {focusedCards.length === 0 ? (
                 <p className="text-xs text-outline">
-                  Chọn 1–4 thẻ từ Kanban để bắt đầu gắn vào các ngày trong tuần.
+                  {t("weeklyCal.emptyFocus")}
                 </p>
               ) : (
                 focusedCards.map((card) => {
@@ -445,8 +462,10 @@ export function WeeklyCalendarModal({
                       <button
                         type="button"
                         onClick={() => handleToggleFocusCard(card.id)}
-                        title="Bỏ khỏi danh sách tập trung tuần"
-                        aria-label={`Bỏ ${card.title}`}
+                        title={t("weeklyCal.removeFromFocus")}
+                        aria-label={t("weeklyCal.removeCardAria", {
+                          title: card.title,
+                        })}
                         className="rounded p-0.5 text-outline hover:text-on-surface cursor-pointer"
                       >
                         <X className="h-3 w-3" />
@@ -461,8 +480,10 @@ export function WeeklyCalendarModal({
             {showCardPicker && (
               <div className="mt-3 border-t border-outline-variant pt-3">
                 <p className="mb-2 text-[11px] text-on-surface-variant">
-                  Chọn tối đa {MAX_WEEK_FOCUS_CARDS} thẻ để xếp lịch trong tuần{" "}
-                  {selectedWeekKey}:
+                  {t("weeklyCal.pickerHint", {
+                    max: MAX_WEEK_FOCUS_CARDS,
+                    weekKey: selectedWeekKey,
+                  })}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-1">
                   {pickerCandidates.map((card) => {
@@ -505,9 +526,9 @@ export function WeeklyCalendarModal({
           <div>
             {activeCard && (
               <p className="mb-2 text-xs text-on-surface-variant">
-                Đang chọn thẻ:{" "}
-                <strong className="text-on-surface">{activeCard.title}</strong>{" "}
-                — bấm vào ô ngày bất kỳ để thêm/gỡ buổi All-day.
+                {t("weeklyCal.activeCardHintPrefix")}
+                <strong className="text-on-surface">{activeCard.title}</strong>
+                {t("weeklyCal.activeCardHintSuffix")}
               </p>
             )}
 
@@ -533,7 +554,7 @@ export function WeeklyCalendarModal({
                     {/* Day header */}
                     <div className="flex items-center justify-between border-b border-outline-variant px-2.5 py-2">
                       <span className="text-xs font-semibold text-on-surface">
-                        {WEEKDAY_SHORT_LABELS[idx]}
+                        {weekdayLabels[idx]}
                       </span>
                       <span
                         className={`tabular-metric text-[11px] ${
@@ -568,8 +589,8 @@ export function WeeklyCalendarModal({
                               }}
                               aria-label={
                                 session.isCompleted
-                                  ? "Đánh dấu chưa xong"
-                                  : "Đánh dấu đã xong"
+                                  ? t("weeklyCal.markUndone")
+                                  : t("weeklyCal.markDone")
                               }
                               className="mt-0.5 shrink-0 text-on-surface-variant hover:text-on-surface cursor-pointer"
                             >
@@ -594,7 +615,7 @@ export function WeeklyCalendarModal({
                                 e.stopPropagation();
                                 void onRemoveSession(session.id);
                               }}
-                              aria-label="Gỡ khỏi ngày này"
+                              aria-label={t("weeklyCal.removeFromDay")}
                               className="shrink-0 text-outline hover:text-on-surface cursor-pointer"
                             >
                               <X className="h-3 w-3" />
@@ -616,7 +637,9 @@ export function WeeklyCalendarModal({
                             : "bg-surface-container text-on-surface-variant hover:bg-surface-high hover:text-on-surface"
                         }`}
                       >
-                        {activeCardScheduled ? "✓ Đã gắn (gỡ)" : "+ Gắn thẻ"}
+                        {activeCardScheduled
+                          ? t("weeklyCal.assigned")
+                          : t("weeklyCal.assign")}
                       </button>
                     </div>
                   </div>

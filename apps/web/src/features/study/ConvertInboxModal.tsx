@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { ArrowRight, Inbox, X } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import type {
   StudyFolder,
   StudyInboxItem,
@@ -30,6 +31,7 @@ export function ConvertInboxModal({
   onConvert,
   onClose,
 }: ConvertInboxModalProps) {
+  const { t } = useLocale();
   const [title, setTitle] = useState(item.content.slice(0, 200));
   const [folderId, setFolderId] = useState(folders[0]?.id ?? "");
   const [outputType, setOutputType] = useState<StudyOutputType>("summary");
@@ -41,16 +43,16 @@ export function ConvertInboxModal({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
-      setError("Vui lòng nhập tên thẻ học tập.");
+      setError(t("studyCard.errEmptyTitle"));
       return;
     }
     if (!folderId) {
-      setError("Vui lòng tạo ít nhất 1 Chủ đề/Folder trước khi tạo thẻ.");
+      setError(t("convertInbox.errNoFolder"));
       return;
     }
     const cleanWeek = targetWeekKey.trim();
     if (cleanWeek && !ISO_WEEK_REGEX.test(cleanWeek)) {
-      setError("Định dạng tuần dự kiến cần đúng chuẩn YYYY-Www (VD: 2026-W23).");
+      setError(t("studyCard.errInvalidWeek"));
       return;
     }
 
@@ -66,7 +68,7 @@ export function ConvertInboxModal({
       });
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể chuyển đổi.");
+      setError(err instanceof Error ? err.message : t("convertInbox.errConvert"));
       setSubmitting(false);
     }
   };
@@ -90,18 +92,19 @@ export function ConvertInboxModal({
                 id="convert-inbox-title"
                 className="font-editorial text-xl font-semibold text-on-surface"
               >
-                Tạo thẻ học tập từ Inbox
+                {t("convertInbox.title")}
               </h2>
             </div>
             <p className="mt-1 text-xs text-on-surface-variant">
-              Gắn Chủ đề và loại Đầu ra dự kiến để đẩy vào cột{" "}
-              <strong>Dự kiến</strong>.
+              {t("convertInbox.subtitlePrefix")}
+              <strong>{t("study.col.planned")}</strong>
+              {t("convertInbox.subtitleSuffix")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Đóng"
+            aria-label={t("common.close")}
             className="rounded p-1 text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
           >
             <X className="h-4 w-4" />
@@ -110,7 +113,9 @@ export function ConvertInboxModal({
 
         <div className="mt-4 rounded border border-outline-variant bg-surface-low px-3 py-2 text-xs text-on-surface-variant">
           <span className="font-semibold text-on-surface">
-            Nội dung gốc ({item.source === "android" ? "Android" : "Web"}):
+            {t("convertInbox.originalContent", {
+              source: item.source === "android" ? "Android" : "Web",
+            })}
           </span>{" "}
           {item.content}
         </div>
@@ -121,7 +126,7 @@ export function ConvertInboxModal({
               htmlFor="convert-title"
               className="block text-xs font-semibold text-on-surface"
             >
-              Tên thẻ học tập <span className="text-error">*</span>
+              {t("studyCard.titleLabel")} <span className="text-error">*</span>
             </label>
             <input
               id="convert-title"
@@ -135,7 +140,7 @@ export function ConvertInboxModal({
 
           <div>
             <label className="block text-xs font-semibold text-on-surface">
-              Chủ đề / Folder <span className="text-error">*</span>
+              {t("studyCard.folderLabel")} <span className="text-error">*</span>
             </label>
             <div className="mt-1.5 flex flex-wrap gap-2">
               {folders.map((folder) => {
@@ -165,7 +170,7 @@ export function ConvertInboxModal({
 
           <div>
             <label className="block text-xs font-semibold text-on-surface">
-              Loại Đầu ra dự kiến
+              {t("convertInbox.outputTypeLabel")}
             </label>
             <div className="mt-1.5 grid grid-cols-3 gap-2">
               {OUTPUT_TYPES.map((type) => {
@@ -181,7 +186,7 @@ export function ConvertInboxModal({
                         : "border-outline-variant bg-surface-low text-on-surface-variant hover:border-outline"
                     }`}
                   >
-                    {OUTPUT_TYPE_META[type].label}
+                    {t(OUTPUT_TYPE_META[type].labelKey)}
                   </button>
                 );
               })}
@@ -194,7 +199,7 @@ export function ConvertInboxModal({
                 htmlFor="convert-minutes"
                 className="block text-xs font-semibold text-on-surface"
               >
-                Thời lượng dự kiến (phút)
+                {t("studyCard.minutesLabel")}
               </label>
               <input
                 id="convert-minutes"
@@ -212,7 +217,7 @@ export function ConvertInboxModal({
                 htmlFor="convert-week"
                 className="block text-xs font-semibold text-on-surface"
               >
-                Tuần dự kiến (tùy chọn)
+                {t("convertInbox.weekOptional")}
               </label>
               <input
                 id="convert-week"
@@ -237,14 +242,14 @@ export function ConvertInboxModal({
               onClick={onClose}
               className="rounded border border-outline-variant px-3.5 py-2 text-xs font-semibold text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
             >
-              Huỷ
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               disabled={submitting}
               className="inline-flex items-center gap-1.5 rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 disabled:opacity-40 cursor-pointer"
             >
-              {submitting ? "Đang tạo..." : "Đẩy vào Dự kiến"}
+              {submitting ? t("convertInbox.creating") : t("convertInbox.submit")}
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>

@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/i18n";
 import {
   formatIsoWeekKey,
   getWeeksInIsoYear,
@@ -11,56 +12,60 @@ import type {
 
 export interface KanbanColumnMeta {
   id: KanbanColumn;
-  label: string;
-  shortLabel: string;
-  description: string;
+  labelKey: TranslationKey;
+  shortLabelKey: TranslationKey;
+  descriptionKey: TranslationKey;
 }
 
 export const KANBAN_COLUMNS: KanbanColumnMeta[] = [
   {
     id: "planned",
-    label: "Dự kiến",
-    shortLabel: "Dự kiến",
-    description: "Kho mục tiêu đã phân loại",
+    labelKey: "study.col.planned",
+    shortLabelKey: "study.col.planned",
+    descriptionKey: "study.col.plannedDesc",
   },
   {
     id: "learning",
-    label: "Đang học",
-    shortLabel: "Đang học",
-    description: "Tập trung theo giới hạn WIP",
+    labelKey: "study.col.learning",
+    shortLabelKey: "study.col.learning",
+    descriptionKey: "study.col.learningDesc",
   },
   {
     id: "reviewing",
-    label: "Ôn tập",
-    shortLabel: "Ôn tập",
-    description: "Hệ thống hoá & hoàn thiện đầu ra",
+    labelKey: "study.col.reviewing",
+    shortLabelKey: "study.col.reviewing",
+    descriptionKey: "study.col.reviewingDesc",
   },
   {
     id: "mastered",
-    label: "Đã nắm vững",
-    shortLabel: "Nắm vững",
-    description: "Có đầu ra & vào lịch ôn 30/60 ngày",
+    labelKey: "study.col.mastered",
+    shortLabelKey: "study.col.masteredShort",
+    descriptionKey: "study.col.masteredDesc",
   },
 ];
 
 export const OUTPUT_TYPE_META: Record<
   StudyOutputType,
-  { label: string; shortLabel: string; placeholder: string }
+  {
+    labelKey: TranslationKey;
+    shortLabelKey: TranslationKey;
+    placeholderKey: TranslationKey;
+  }
 > = {
   summary: {
-    label: "Bài tóm tắt ngắn",
-    shortLabel: "Tóm tắt",
-    placeholder: "VD: Đã tóm tắt 5 ý cốt lõi hoặc link Notion/Markdown...",
+    labelKey: "study.output.summary",
+    shortLabelKey: "study.output.summaryShort",
+    placeholderKey: "study.output.summaryPlaceholder",
   },
   mini_project: {
-    label: "Mini-project",
-    shortLabel: "Mini-project",
-    placeholder: "VD: Link GitHub repo hoặc mô tả tính năng đã build...",
+    labelKey: "study.output.mini_project",
+    shortLabelKey: "study.output.mini_projectShort",
+    placeholderKey: "study.output.mini_projectPlaceholder",
   },
   demo: {
-    label: "Buổi demo",
-    shortLabel: "Buổi demo",
-    placeholder: "VD: Link slide, video record hoặc ghi chú buổi chia sẻ...",
+    labelKey: "study.output.demo",
+    shortLabelKey: "study.output.demoShort",
+    placeholderKey: "study.output.demoPlaceholder",
   },
 };
 
@@ -79,7 +84,7 @@ export const PASTEL_COLORS: PastelColor[] = [
 ];
 
 export interface PastelStyle {
-  label: string;
+  labelKey: TranslationKey;
   dotHex: string;
   badgeStyle: {
     backgroundColor: string;
@@ -89,7 +94,7 @@ export interface PastelStyle {
 
 export const PASTEL_STYLES: Record<PastelColor, PastelStyle> = {
   blue: {
-    label: "Xanh dương",
+    labelKey: "study.color.blue",
     dotHex: "#93C5FD",
     badgeStyle: {
       backgroundColor: "var(--pastel-blue-bg)",
@@ -97,7 +102,7 @@ export const PASTEL_STYLES: Record<PastelColor, PastelStyle> = {
     },
   },
   green: {
-    label: "Xanh lá",
+    labelKey: "study.color.green",
     dotHex: "#86EFAC",
     badgeStyle: {
       backgroundColor: "var(--pastel-green-bg)",
@@ -105,7 +110,7 @@ export const PASTEL_STYLES: Record<PastelColor, PastelStyle> = {
     },
   },
   amber: {
-    label: "Vàng ấm",
+    labelKey: "study.color.amber",
     dotHex: "#FDE68A",
     badgeStyle: {
       backgroundColor: "var(--pastel-amber-bg)",
@@ -113,7 +118,7 @@ export const PASTEL_STYLES: Record<PastelColor, PastelStyle> = {
     },
   },
   coral: {
-    label: "San hô",
+    labelKey: "study.color.coral",
     dotHex: "#FCA5A5",
     badgeStyle: {
       backgroundColor: "var(--pastel-coral-bg)",
@@ -121,7 +126,7 @@ export const PASTEL_STYLES: Record<PastelColor, PastelStyle> = {
     },
   },
   lavender: {
-    label: "Tím oải hương",
+    labelKey: "study.color.lavender",
     dotHex: "#D8B4FE",
     badgeStyle: {
       backgroundColor: "var(--pastel-purple-bg)",

@@ -1,12 +1,230 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App & Widget Metadata -->
     <string name="app_name">Chronicle</string>
-    <string name="widget_year_progress_label">Chronicle · Tiến độ Năm (4×2)</string>
-    <string name="widget_year_progress_desc">Lưới 12 tháng, % năm vs % mục tiêu và deadline gần nhất</string>
-    <string name="widget_study_label">Chronicle · Học tập Tuần (4×2)</string>
-    <string name="widget_study_desc">Lịch Research hôm nay và nhắc ôn tập nhẹ</string>
-    <string name="widget_health_label">Chronicle · Sức khỏe &amp; Streak (4×2)</string>
-    <string name="widget_health_desc">Tập Gym, Ăn ngoài, Streak và mục tiêu Cân nặng</string>
-    <string name="widget_saving_label">Chronicle · Hạng Tiết kiệm (2×2)</string>
-    <string name="widget_saving_desc">Huy hiệu Rank tháng gần nhất và tổng tích lũy năm</string>
+    <string name="widget_year_progress_label">Chronicle · Year Progress (4×2)</string>
+    <string name="widget_year_progress_desc">12-month grid, % year vs % goals, and nearest deadlines</string>
+    <string name="widget_study_label">Chronicle · Weekly Study (4×2)</string>
+    <string name="widget_study_desc">Today\'s research schedule and spaced review reminders</string>
+    <string name="widget_health_label">Chronicle · Health &amp; Streaks (4×2)</string>
+    <string name="widget_health_desc">Gym, Eating Out, Streaks, and Weight Goal</string>
+    <string name="widget_saving_label">Chronicle · Saving Rank (2×2)</string>
+    <string name="widget_saving_desc">Latest monthly rank badge and yearly total saved</string>
+
+    <!-- Common & Navigation -->
+    <string name="nav_today">Today</string>
+    <string name="nav_year">12 Months</string>
+    <string name="nav_study">Study</string>
+    <string name="nav_saving">Saving</string>
+    <string name="nav_settings">Settings</string>
+    <string name="common_send">Send</string>
+    <string name="common_save">Save</string>
+    <string name="common_saved">Saved</string>
+    <string name="common_add">Add</string>
+    <string name="common_add_plus">+ Add</string>
+    <string name="common_back">Back</string>
+    <string name="common_completed">Completed</string>
+    <string name="common_toggle_theme">Toggle Light/Dark theme</string>
+    <string name="common_all">All</string>
+    <string name="common_details_arrow">Details →</string>
+
+    <!-- Days of week -->
+    <string name="day_monday">Monday</string>
+    <string name="day_tuesday">Tuesday</string>
+    <string name="day_wednesday">Wednesday</string>
+    <string name="day_thursday">Thursday</string>
+    <string name="day_friday">Friday</string>
+    <string name="day_saturday">Saturday</string>
+    <string name="day_sunday">Sunday</string>
+    <string name="day_short_mon">Mon</string>
+    <string name="day_short_tue">Tue</string>
+    <string name="day_short_wed">Wed</string>
+    <string name="day_short_thu">Thu</string>
+    <string name="day_short_fri">Fri</string>
+    <string name="day_short_sat">Sat</string>
+    <string name="day_short_sun">Sun</string>
+
+    <!-- Short Month Labels -->
+    <string name="month_short_1">Jan</string>
+    <string name="month_short_2">Feb</string>
+    <string name="month_short_3">Mar</string>
+    <string name="month_short_4">Apr</string>
+    <string name="month_short_5">May</string>
+    <string name="month_short_6">Jun</string>
+    <string name="month_short_7">Jul</string>
+    <string name="month_short_8">Aug</string>
+    <string name="month_short_9">Sep</string>
+    <string name="month_short_10">Oct</string>
+    <string name="month_short_11">Nov</string>
+    <string name="month_short_12">Dec</string>
+
+    <!-- Ranks -->
+    <string name="rank_none">Unranked</string>
+    <string name="rank_bronze">Bronze</string>
+    <string name="rank_silver">Silver</string>
+    <string name="rank_gold">Gold</string>
+    <string name="rank_diamond">Diamond</string>
+
+    <!-- Login Screen -->
+    <string name="login_sync_badge">Web &amp; Android Sync</string>
+    <string name="login_title">Sign in to Chronicle</string>
+    <string name="login_subtitle">Use your Google account to sync your 12-month plan, Study Kanban board, and saving goals between Web and Android.</string>
+    <string name="login_connecting">Connecting to Google…</string>
+    <string name="login_continue_google">Continue with Google</string>
+    <string name="login_permission_note">Only requests basic name &amp; email read access</string>
+    <string name="login_web_sync_note">Automatically syncs data with Web newyearnewme</string>
+    <string name="login_footer_year">Chronicle · %1$d</string>
+    <string name="login_footer_firebase">Firebase Realtime Sync</string>
+    <string name="auth_err_missing_client_id">Missing default_web_client_id in google-services.json. Check your Firebase Android configuration.</string>
+    <string name="auth_err_invalid_token">Did not receive a valid Google ID Token.</string>
+    <string name="auth_err_cancelled">Google sign-in was cancelled.</string>
+    <string name="auth_err_no_credential">No Google account found on this device. Please check Google accounts in device Settings.</string>
+    <string name="auth_err_parse_token">Failed to parse Google ID Token: %1$s</string>
+    <string name="auth_err_unknown">unknown</string>
+    <string name="auth_err_generic">Google sign-in failed.</string>
+
+    <!-- Today Screen -->
+    <string name="today_title">Check-in &amp; Widgets</string>
+    <string name="today_habits_title">Today\'s Habits</string>
+    <string name="today_tap_to_save">Tap to save</string>
+    <string name="today_habit_study">Study 60m</string>
+    <string name="today_habit_gym">Gym +1</string>
+    <string name="today_habit_eating_out">Eating Out</string>
+    <string name="today_braindump_title">Quick Braindump</string>
+    <string name="today_braindump_dest">Send → Web Inbox</string>
+    <string name="today_braindump_placeholder">Link, book, or study idea…</string>
+    <string name="today_braindump_feedback">Sent to Web Inbox — open Web on weekends to schedule your week.</string>
+    <string name="today_overview_title">Today\'s Overview</string>
+    <string name="today_overview_badge">Material You · 24dp</string>
+    <string name="today_gym_label">Gym</string>
+    <string name="today_eating_out_label">Eating Out</string>
+    <string name="today_weight_summary">Weight: %1$s / %2$s kg</string>
+    <string name="today_study_schedule_title">Upcoming Study</string>
+    <string name="today_week_label">Week %1$d</string>
+    <string name="today_study_empty">No study sessions this week — tap to open Study.</string>
+    <string name="today_saving_year_summary">Year total: %1$s · %2$d/12 standard</string>
+    <string name="today_year_label">Year</string>
+    <string name="today_goals_label">Goals</string>
+    <string name="today_deadlines_title">Nearest Deadlines</string>
+    <string name="today_deadlines_empty">All upcoming goals are completed.</string>
+
+    <!-- Home (12 Months) Screen -->
+    <string name="home_eyebrow">YEAR %1$d · WEEK %2$d/%3$d</string>
+    <string name="home_title">12 Months</string>
+    <string name="home_time_elapsed">Year time elapsed</string>
+    <string name="home_goals_completed">Goals completed</string>
+    <string name="home_select_month">Select Month</string>
+    <string name="home_month_year">Month %1$d/%2$d</string>
+    <string name="home_quick_add_placeholder">Quick add goal for Month %1$d…</string>
+    <string name="home_month_goals_title">Month %1$d Goals</string>
+    <string name="home_goals_done_count">%1$d/%2$d done</string>
+    <string name="home_month_empty">No goals for Month %1$d yet. Type above to quick-add.</string>
+    <string name="home_rolled_from">Rolled from %1$s</string>
+
+    <!-- Study Screen -->
+    <string name="study_eyebrow">WEEK %1$d · %2$s–%3$s/%4$s</string>
+    <string name="study_title">Study</string>
+    <string name="study_mastered_pill">%1$d/%2$d mastered</string>
+    <string name="study_braindump_placeholder">Link, book, or topic to explore…</string>
+    <string name="study_braindump_feedback">Sent to Web Inbox — open Web to create cards &amp; assign topics.</string>
+    <string name="study_schedule_title">Week %1$d Research Plan</string>
+    <string name="study_schedule_sub">Daily · All-day</string>
+    <string name="study_schedule_empty">No research cards scheduled for this day.</string>
+    <string name="study_output_mini_project">Output: Mini-project</string>
+    <string name="study_output_demo">Output: Demo session</string>
+    <string name="study_output_summary">Output: Short summary</string>
+    <string name="study_review_title">Spaced Review Queue</string>
+    <string name="study_review_due_badge">%1$d due</string>
+    <string name="study_review_empty">No topics due for review (30/60 days).</string>
+    <string name="study_review_interval">%1$d-day milestone</string>
+    <string name="study_review_done_pill">Scheduled +60d</string>
+    <string name="study_review_action">Reviewed</string>
+    <string name="study_topic_cert">Certification</string>
+    <string name="study_topic_design">Design</string>
+    <string name="study_topic_books">Books</string>
+    <string name="study_topic_language">Languages</string>
+
+    <!-- Health Screen -->
+    <string name="health_eyebrow">WEEK %1$d/%2$d · QUICK CHECK-IN</string>
+    <string name="health_title">Health &amp; Streaks</string>
+    <string name="health_gym_card_title">Gym (%1$d/3 sessions)</string>
+    <string name="health_gym_dec">-1 Undo</string>
+    <string name="health_gym_inc">+1 Gym Session</string>
+    <string name="health_eating_out_card_title">Eating Out (%1$d/1 time)</string>
+    <string name="health_eating_out_over">Over weekly quota — decrease if tapped by mistake to restore streak.</string>
+    <string name="health_eating_out_dec">-1 Undo</string>
+    <string name="health_eating_out_inc">+1 Eating Out</string>
+    <string name="health_freeze_title">Freeze week (Leave / Sick)</string>
+    <string name="health_freeze_subtitle">Preserves your streak without incrementing this week</string>
+    <string name="health_weight_title">This week\'s weight (Target: %1$s kg)</string>
+    <string name="health_weight_placeholder">e.g., 68.2</string>
+    <string name="health_weight_save">Save kg</string>
+
+    <!-- Saving Screen -->
+    <string name="saving_eyebrow">MONTH %1$s · %2$d</string>
+    <string name="saving_title">Saving</string>
+    <string name="saving_month_end_title">Month-End Saving</string>
+    <string name="saving_standard_target">Target %1$sM</string>
+    <string name="saving_living_cost_title">Fixed Living Cost</string>
+    <string name="saving_living_cost_sub">Fixed/month</string>
+    <string name="saving_living_cost_unit">M/mo</string>
+    <string name="saving_var_widget_title">Variable Expenses</string>
+    <string name="saving_var_month_total">%1$s this month</string>
+    <string name="saving_quick_coffee">Coffee / snacks</string>
+    <string name="saving_quick_dining">Eating out</string>
+    <string name="saving_quick_misc">Unexpected</string>
+    <string name="saving_quick_bonus">Extra income</string>
+    <string name="saving_note_placeholder">Note (e.g., Grab, gift…)</string>
+    <string name="saving_last_entry">Latest: %1$s (%2$s)</string>
+    <string name="saving_no_entries">No variable entries this month yet.</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_eyebrow">newyearnewme · %1$d</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_status_synced">Synced</string>
+    <string name="settings_status_saved_year">Saved %1$d</string>
+    <string name="settings_status_signed_out">Signed out</string>
+    <string name="settings_google_title">Google Account</string>
+    <string name="settings_google_linked">Connected</string>
+    <string name="settings_google_preview">Preview Mode</string>
+    <string name="settings_sync_now">Sync now</string>
+    <string name="settings_sync_notice">Refreshed data &amp; updated 4 Widgets.</string>
+    <string name="settings_switch_account">Switch account</string>
+    <string name="settings_switch_preview_notice">Add google-services.json to connect a real Google Account.</string>
+    <string name="settings_appearance_title">Appearance, Language &amp; Default Year</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_language_label">Language</string>
+    <string name="settings_language_en">English (Default)</string>
+    <string name="settings_language_vi">Tiếng Việt</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_plan_year_label">Planning year</string>
+    <string name="settings_reminders_title">Reminders &amp; Widgets</string>
+    <string name="settings_rem_daily_title">End-of-day check-in</string>
+    <string name="settings_rem_daily_sub">Remind at 21:30 if not checked in</string>
+    <string name="settings_rem_review_title">Spaced review (30 / 60 days)</string>
+    <string name="settings_rem_review_sub">Resurface mastered topics into weekly queue</string>
+    <string name="settings_rem_var_title">Quick Variable Widget</string>
+    <string name="settings_rem_var_sub">Update Net Saving directly</string>
+    <string name="settings_sign_out">Sign out</string>
+
+    <!-- Glance Widgets -->
+    <string name="widget_tap_sign_in">Tap to sign in with Google</string>
+    <string name="widget_health_title">Health &amp; Streaks</string>
+    <string name="widget_health_title_frozen">Health · Frozen</string>
+    <string name="widget_health_gym">Gym (%1$d/%2$d)</string>
+    <string name="widget_health_eating_out">Eating Out (%1$d/%2$d)</string>
+    <string name="widget_health_weight">Weight: %1$s / %2$s kg</string>
+    <string name="widget_saving_to_standard">%1$d%% to standard</string>
+    <string name="widget_saving_year_footer">Year: %1$s · %2$d/12</string>
+    <string name="widget_study_title">Weekly Study</string>
+    <string name="widget_study_empty">No research scheduled this week</string>
+    <string name="widget_study_review_due"> · %1$d review due</string>
+    <string name="widget_study_footer">Learning: %1$d · Mastered: %2$d/%3$d%4$s</string>
+    <string name="widget_year_title">Year %1$d</string>
+    <string name="widget_year_compact_progress">Year %1$d%% · Goals %2$d%%</string>
+    <string name="widget_year_time_progress">Time: %1$d%%</string>
+    <string name="widget_year_goal_progress">Goals: %1$d%% (%2$d/%3$d)</string>
+    <string name="widget_year_deadline_header">%1$s Deadlines</string>
+    <string name="widget_year_all_done">All done for this month!</string>
 </resources>

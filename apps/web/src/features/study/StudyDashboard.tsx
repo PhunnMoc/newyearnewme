@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, FolderPlus, Plus, X } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useClientNow, useYear } from "@/contexts/YearContext";
 import { getIsoWeekInfo } from "@/lib/domain";
 import type {
@@ -26,6 +27,7 @@ import { WeeklyCalendarModal } from "./WeeklyCalendarModal";
 
 export function StudyDashboard() {
   const { year } = useYear();
+  const { t } = useLocale();
   const clientNow = useClientNow();
   const {
     folders,
@@ -56,7 +58,6 @@ export function StudyDashboard() {
   const [selectedFolderId, setSelectedFolderId] = useState<string>("all");
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // Modal states
   const [cardModalState, setCardModalState] = useState<{
     open: boolean;
     card: StudyCard | null;
@@ -104,7 +105,6 @@ export function StudyDashboard() {
     return map;
   }, [cards]);
 
-  // Summary metrics
   const metrics = useMemo(() => {
     const total = visibleCards.length;
     const masteredCards = visibleCards.filter((c) => c.column === "mastered");
@@ -122,7 +122,6 @@ export function StudyDashboard() {
     };
   }, [visibleCards]);
 
-  // Close topmost modal on Escape
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
@@ -150,9 +149,7 @@ export function StudyDashboard() {
 
   const handleOpenCreateCard = (initialColumn: KanbanColumn = "planned") => {
     if (folders.length === 0) {
-      setActionError(
-        "Hãy tạo ít nhất 1 Chủ đề/Folder trước khi thêm thẻ học tập."
-      );
+      setActionError(t("study.errNeedFolderForCard"));
       setFolderModalOpen(true);
       return;
     }
@@ -173,7 +170,7 @@ export function StudyDashboard() {
       await moveCardToColumn(card, targetColumn);
     } catch (err) {
       setActionError(
-        err instanceof Error ? err.message : "Không thể chuyển cột."
+        err instanceof Error ? err.message : t("study.errMoveColumn")
       );
     }
   };
@@ -197,9 +194,7 @@ export function StudyDashboard() {
 
   const handleOpenConvertInbox = (item: StudyInboxItem) => {
     if (folders.length === 0) {
-      setActionError(
-        "Hãy tạo ít nhất 1 Chủ đề/Folder trước khi chuyển đổi mục Inbox."
-      );
+      setActionError(t("study.errNeedFolderForInbox"));
       setFolderModalOpen(true);
       return;
     }
@@ -234,11 +229,10 @@ export function StudyDashboard() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="font-editorial text-[28px] leading-[36px] md:text-[40px] md:leading-[48px] font-semibold tracking-tight text-on-surface">
-              Học tập &amp; Kỹ năng
+              {t("study.title")}
             </h1>
             <p className="text-sm text-on-surface-variant">
-              Quản lý lộ trình học tập theo bảng Kanban — kéo thả hoặc chuyển
-              trạng thái nhanh từng mục tiêu.
+              {t("study.subtitle")}
             </p>
           </div>
 
@@ -251,7 +245,7 @@ export function StudyDashboard() {
               className="inline-flex items-center justify-center gap-2 rounded border border-outline-variant bg-surface-low px-4 py-2 text-[13px] font-semibold text-on-surface transition-colors duration-120 hover:bg-surface-container cursor-pointer"
             >
               <CalendarDays className="h-4 w-4" />
-              <span>Xếp lịch tuần</span>
+              <span>{t("study.weeklySchedule")}</span>
             </button>
             <button
               type="button"
@@ -259,7 +253,7 @@ export function StudyDashboard() {
               className="inline-flex items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-[13px] font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              <span>Thêm thẻ học tập</span>
+              <span>{t("study.addCard")}</span>
             </button>
           </div>
         </div>
@@ -268,7 +262,7 @@ export function StudyDashboard() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 p-4 rounded border border-outline-variant bg-surface-low">
           <div
             role="group"
-            aria-label="Lọc theo chủ đề"
+            aria-label={t("study.filterTopicAria")}
             className="flex flex-wrap items-center gap-1.5"
           >
             <button
@@ -280,7 +274,7 @@ export function StudyDashboard() {
                   : "border border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
               }`}
             >
-              Tất cả
+              {t("common.all")}
             </button>
 
             {folders.map((folder) => {
@@ -316,21 +310,25 @@ export function StudyDashboard() {
               onClick={() => setFolderModalOpen(true)}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-dashed border-outline-variant text-xs font-medium text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer"
             >
-              <FolderPlus className="h-3.5 w-3.5" />+ Chủ đề
+              <FolderPlus className="h-3.5 w-3.5" />
+              {t("study.addTopic")}
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-4 shrink-0">
             <div className="flex items-center gap-2 text-xs tabular-metric">
               <span className="text-on-surface-variant">
-                {metrics.hoursLabel} giờ tích lũy
+                {t("study.hoursAccumulated", { hours: metrics.hoursLabel })}
               </span>
               <span className="text-outline-variant" aria-hidden="true">
                 ·
               </span>
               <span className="text-[var(--pastel-green-fg)]">
-                {metrics.masteredCount}/{metrics.total} đã nắm vững (
-                {metrics.pct}%)
+                {t("study.masteredSummary", {
+                  mastered: metrics.masteredCount,
+                  total: metrics.total,
+                  pct: metrics.pct,
+                })}
               </span>
             </div>
             <div className="w-32 h-2 rounded-full bg-surface-highest overflow-hidden">
@@ -350,7 +348,7 @@ export function StudyDashboard() {
           <button
             type="button"
             onClick={() => setActionError(null)}
-            aria-label="Đóng lỗi"
+            aria-label={t("study.closeError")}
             className="rounded p-0.5 hover:opacity-80 cursor-pointer"
           >
             <X className="h-3.5 w-3.5" />

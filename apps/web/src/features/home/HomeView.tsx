@@ -12,7 +12,9 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useClientNow, useYear } from "@/contexts/YearContext";
+import { formatMonthName, formatMonthShort, type TranslationKey } from "@/i18n";
 import {
   calculateGoalCompletion,
   calculateYearTimeProgress,
@@ -39,30 +41,30 @@ const CATEGORY_DOT_CLASS: Record<GoalCategory, string> = {
 
 const RANK_PILL_META: Record<
   SavingRank,
-  { label: string; pillClass: string }
+  { labelKey: TranslationKey; pillClass: string }
 > = {
   none: {
-    label: "Chưa đạt",
+    labelKey: "saving.rank.noneShort",
     pillClass:
       "border border-outline-variant bg-transparent text-on-surface-variant",
   },
   bronze: {
-    label: "Đồng",
+    labelKey: "saving.rank.bronzeShort",
     pillClass:
       "bg-[var(--pastel-coral-bg)] text-[var(--pastel-coral-fg)]",
   },
   silver: {
-    label: "Bạc",
+    labelKey: "saving.rank.silverShort",
     pillClass:
       "bg-[var(--pastel-blue-bg)] text-[var(--pastel-blue-fg)]",
   },
   gold: {
-    label: "Vàng",
+    labelKey: "saving.rank.goldShort",
     pillClass:
       "bg-[var(--pastel-amber-bg)] text-[var(--pastel-amber-fg)]",
   },
   diamond: {
-    label: "Kim cương",
+    labelKey: "saving.rank.diamondShort",
     pillClass:
       "bg-[var(--pastel-green-bg)] text-[var(--pastel-green-fg)]",
   },
@@ -77,12 +79,13 @@ function StatusToggleButton({
   title: string;
   onClick: () => void;
 }) {
+  const { t } = useLocale();
   const nextLabel =
     status === "todo"
-      ? "Đánh dấu Đang chạy"
+      ? t("home.statusNextInProgress")
       : status === "in_progress"
-        ? "Đánh dấu Hoàn thành"
-        : "Đặt lại Chưa bắt đầu";
+        ? t("home.statusNextDone")
+        : t("home.statusNextTodo");
 
   return (
     <button
@@ -112,6 +115,7 @@ type ModalState =
 
 export function HomeView() {
   const { year } = useYear();
+  const { locale, t } = useLocale();
   const clientNow = useClientNow();
 
   const {
@@ -208,25 +212,26 @@ export function HomeView() {
   const handleModalSubmit = async (input: GoalInput) => {
     if (modalState.open && modalState.editingGoal) {
       await updateGoal(modalState.editingGoal.id, input);
-      showNotice(`Đã cập nhật mục tiêu "${input.title}".`);
+      showNotice(t("home.noticeUpdated", { title: input.title }));
     } else {
       await addGoal(input);
-      showNotice(`Đã thêm mục tiêu vào Tháng ${String(input.month).padStart(2, "0")}.`);
+      showNotice(
+        t("home.noticeAdded", { month: formatMonthName(locale, input.month, true) })
+      );
     }
   };
 
   const handleRollOver = async (goal: YearlyGoal) => {
     const rolled = await rollOverGoalItem(goal);
+    const monthName = formatMonthName(locale, rolled.month, true);
     const targetLabel =
-      rolled.year !== goal.year
-        ? `Tháng ${String(rolled.month).padStart(2, "0")}/${rolled.year}`
-        : `Tháng ${String(rolled.month).padStart(2, "0")}`;
-    showNotice(`Đã dời "${goal.title}" sang ${targetLabel}.`);
+      rolled.year !== goal.year ? `${monthName}/${rolled.year}` : monthName;
+    showNotice(t("home.noticeRolled", { title: goal.title, target: targetLabel }));
   };
 
   const handleDelete = async (goal: YearlyGoal) => {
     await deleteGoal(goal.id);
-    showNotice(`Đã xóa mục tiêu "${goal.title}".`);
+    showNotice(t("home.noticeDeleted", { title: goal.title }));
   };
 
   return (
@@ -236,11 +241,10 @@ export function HomeView() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="font-editorial text-[28px] leading-[36px] md:text-[40px] md:leading-[48px] font-semibold tracking-tight text-on-surface">
-              Kế hoạch Năm {year}
+              {t("home.title", { year })}
             </h1>
             <p className="text-sm text-on-surface-variant">
-              Toàn cảnh 12 tháng, tiến độ mục tiêu và xếp hạng tiết kiệm theo
-              thời gian thực.
+              {t("home.subtitle")}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -249,24 +253,27 @@ export function HomeView() {
               className="inline-flex items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-[13px] font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90"
             >
               <ImageIcon className="h-4 w-4" />
-              <span>Xuất Wallpaper</span>
+              <span>{t("home.exportWallpaper")}</span>
             </Link>
           </div>
         </div>
 
         {/* Single Unified Parallel Progress Comparison Bar */}
         <section
-          aria-label="So sánh tiến độ năm"
+          aria-label={t("home.yearProgressAria")}
           className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded border border-outline-variant bg-surface-low"
         >
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[13px] font-semibold text-on-surface">
-                Thời gian năm đã trôi qua
+                {t("home.timeElapsed")}
               </span>
               <span className="tabular-metric text-xs text-on-surface-variant">
-                {timeProgress.percent}% · Tuần {timeProgress.isoWeek}/
-                {timeProgress.totalWeeks}
+                {t("home.weekProgress", {
+                  percent: timeProgress.percent,
+                  isoWeek: timeProgress.isoWeek,
+                  totalWeeks: timeProgress.totalWeeks,
+                })}
               </span>
             </div>
             <div className="w-full h-2 rounded-full bg-surface-highest overflow-hidden">
@@ -280,11 +287,14 @@ export function HomeView() {
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[13px] font-semibold text-on-surface">
-                Mục tiêu đã hoàn thành
+                {t("home.goalsCompleted")}
               </span>
               <span className="tabular-metric text-xs text-[var(--pastel-green-fg)]">
-                {yearCompletion.percent}% · {yearCompletion.completed}/
-                {yearCompletion.total} mục tiêu
+                {t("home.goalsCompletedDetail", {
+                  percent: yearCompletion.percent,
+                  completed: yearCompletion.completed,
+                  total: yearCompletion.total,
+                })}
               </span>
             </div>
             <div className="w-full h-2 rounded-full bg-surface-highest overflow-hidden">
@@ -306,7 +316,7 @@ export function HomeView() {
 
       {/* Seamless 4x3 Notion Calendar Matrix matching Stitch */}
       <section
-        aria-label="Lịch kế hoạch 12 tháng"
+        aria-label={t("home.calendarAria")}
         className="flex flex-col rounded-md border border-outline-variant bg-surface-low overflow-hidden"
       >
         {/* Calendar Toolbar */}
@@ -314,10 +324,10 @@ export function HomeView() {
           <div className="flex flex-wrap items-center gap-2">
             <Calendar className="h-4 w-4 text-on-surface" />
             <h2 className="font-editorial text-lg font-semibold text-on-surface">
-              Lịch Năm {year}
+              {t("home.calendarTitle", { year })}
             </h2>
             <span className="tabular-metric px-2 py-0.5 rounded-full border border-outline-variant text-xs text-on-surface-variant">
-              12 Tháng
+              {t("home.twelveMonths")}
             </span>
 
             {/* Subtle inline category filter */}
@@ -331,7 +341,7 @@ export function HomeView() {
                     : "text-on-surface-variant hover:text-on-surface"
                 }`}
               >
-                Tất cả
+                {t("common.all")}
               </button>
               {GOAL_CATEGORIES.map((cat) => (
                 <button
@@ -345,7 +355,7 @@ export function HomeView() {
                   }`}
                 >
                   <span className={`h-1.5 w-1.5 rounded-full ${cat.dotClass}`} />
-                  {cat.label}
+                  {t(cat.labelKey)}
                 </button>
               ))}
             </div>
@@ -362,7 +372,10 @@ export function HomeView() {
             )}
             {currentMonth && (
               <span className="tabular-metric px-2.5 py-0.5 rounded-full bg-[var(--pastel-blue-bg)] text-[var(--pastel-blue-fg)] text-xs">
-                Tháng hiện tại: {String(currentMonth).padStart(2, "0")}/{year}
+                {t("home.currentMonthBadge", {
+                  month: String(currentMonth).padStart(2, "0"),
+                  year,
+                })}
               </span>
             )}
           </div>
@@ -382,7 +395,7 @@ export function HomeView() {
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-px bg-outline-variant">
             {Array.from({ length: 12 }, (_, idx) => {
               const month = idx + 1;
-              const monthLabel = `Tháng ${String(month).padStart(2, "0")}`;
+              const monthLabel = formatMonthName(locale, month, true);
               const monthGoals = goalsByMonth[month] ?? [];
               const counts = allGoalsByMonthCounts[month] ?? {
                 done: 0,
@@ -424,14 +437,14 @@ export function HomeView() {
                           <span
                             className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${rankMeta.pillClass}`}
                           >
-                            {rankMeta.label}
+                            {t(rankMeta.labelKey)}
                           </span>
                         )}
                         <button
                           type="button"
                           onClick={() => openAddModal(month)}
-                          aria-label={`Thêm mục tiêu vào ${monthLabel}`}
-                          title={`Thêm mục tiêu vào ${monthLabel}`}
+                          aria-label={t("home.addGoalToMonth", { month: monthLabel })}
+                          title={t("home.addGoalToMonth", { month: monthLabel })}
                           className="flex h-6 w-6 items-center justify-center rounded border border-outline-variant text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -442,7 +455,7 @@ export function HomeView() {
                     {/* Goal Rows */}
                     {monthGoals.length === 0 ? (
                       <p className="mt-3 text-xs text-outline">
-                        Chưa có mục tiêu
+                        {t("home.noGoals")}
                       </p>
                     ) : (
                       <ul className="mt-2.5 space-y-2">
@@ -476,7 +489,12 @@ export function HomeView() {
                                   </button>
                                   {goal.rolledFromMonth != null && (
                                     <span className="tabular-metric mt-0.5 inline-block rounded bg-[var(--pastel-amber-bg)] px-1.5 py-0.5 text-[10px] text-[var(--pastel-amber-fg)]">
-                                      Từ T{goal.rolledFromMonth}
+                                      {t("home.rolledFrom", {
+                                        month: formatMonthShort(
+                                          locale,
+                                          goal.rolledFromMonth
+                                        ),
+                                      })}
                                     </span>
                                   )}
                                 </div>
@@ -486,8 +504,10 @@ export function HomeView() {
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(goal)}
-                                  title="Sửa mục tiêu"
-                                  aria-label={`Sửa ${goal.title}`}
+                                  title={t("home.editGoal")}
+                                  aria-label={t("home.editGoalAria", {
+                                    title: goal.title,
+                                  })}
                                   className="rounded p-1 text-outline hover:bg-surface-high hover:text-on-surface cursor-pointer"
                                 >
                                   <Pencil className="h-3 w-3" />
@@ -496,8 +516,10 @@ export function HomeView() {
                                   <button
                                     type="button"
                                     onClick={() => void handleRollOver(goal)}
-                                    title="Dời sang tháng sau"
-                                    aria-label={`Dời ${goal.title} sang tháng sau`}
+                                    title={t("home.rollOver")}
+                                    aria-label={t("home.rollOverAria", {
+                                      title: goal.title,
+                                    })}
                                     className="rounded p-1 text-outline hover:bg-surface-high hover:text-cat-saving cursor-pointer"
                                   >
                                     <CornerDownRight className="h-3 w-3" />
@@ -506,8 +528,10 @@ export function HomeView() {
                                 <button
                                   type="button"
                                   onClick={() => void handleDelete(goal)}
-                                  title="Xóa mục tiêu"
-                                  aria-label={`Xóa ${goal.title}`}
+                                  title={t("home.deleteGoal")}
+                                  aria-label={t("home.deleteGoalAria", {
+                                    title: goal.title,
+                                  })}
                                   className="rounded p-1 text-outline hover:bg-surface-high hover:text-error cursor-pointer"
                                 >
                                   <Trash2 className="h-3 w-3" />

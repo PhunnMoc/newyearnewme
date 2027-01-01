@@ -16,6 +16,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.phunnmoc.newyearnewme.ChronicleApp
+import com.phunnmoc.newyearnewme.R
+import com.phunnmoc.newyearnewme.data.AppLocaleManager
 import com.phunnmoc.newyearnewme.data.ChronicleDeepLinks
 
 /**
@@ -25,16 +27,24 @@ import com.phunnmoc.newyearnewme.data.ChronicleDeepLinks
 class HealthStreakWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snapshot = (context.applicationContext as ChronicleApp).snapshotStore.readSnapshot()
+        val localized = AppLocaleManager.wrapContext(context)
         provideContent {
             ChronicleWidgetShell(
                 context = context,
-                title = if (snapshot.isHealthFrozen) "Sức khỏe · Đóng băng" else "Sức khỏe & Streak",
+                title = localized.getString(
+                    if (snapshot.isHealthFrozen) R.string.widget_health_title_frozen
+                    else R.string.widget_health_title
+                ),
                 deepLinkUri = ChronicleDeepLinks.HEALTH,
                 snapshot = snapshot,
             ) {
                 Row(modifier = GlanceModifier.fillMaxWidth()) {
                     Text(
-                        text = "Gym (${snapshot.gymCount}/${snapshot.gymTarget})",
+                        text = localized.getString(
+                            R.string.widget_health_gym,
+                            snapshot.gymCount,
+                            snapshot.gymTarget,
+                        ),
                         style = TextStyle(
                             color = if (snapshot.gymCount >= snapshot.gymTarget) WidgetAccentGreen else WidgetTextPrimary,
                             fontSize = 12.sp,
@@ -51,7 +61,11 @@ class HealthStreakWidget : GlanceAppWidget() {
                 val overEatingLimit = snapshot.eatingOutCount > snapshot.eatingOutLimit
                 Row(modifier = GlanceModifier.fillMaxWidth()) {
                     Text(
-                        text = "Ăn ngoài (${snapshot.eatingOutCount}/${snapshot.eatingOutLimit})",
+                        text = localized.getString(
+                            R.string.widget_health_eating_out,
+                            snapshot.eatingOutCount,
+                            snapshot.eatingOutLimit,
+                        ),
                         style = TextStyle(
                             color = if (overEatingLimit) WidgetAccentCoral else WidgetTextPrimary,
                             fontSize = 12.sp,
@@ -72,7 +86,7 @@ class HealthStreakWidget : GlanceAppWidget() {
                 val currentW = snapshot.currentWeightKg?.let { String.format(java.util.Locale.US, "%.1f", it) } ?: "--"
                 val targetW = String.format(java.util.Locale.US, "%.1f", snapshot.targetWeightKg)
                 Text(
-                    text = "Cân nặng: $currentW / $targetW kg",
+                    text = localized.getString(R.string.widget_health_weight, currentW, targetW),
                     style = TextStyle(color = WidgetTextMuted, fontSize = 11.sp),
                 )
             }

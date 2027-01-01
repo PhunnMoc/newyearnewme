@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
+import { useLocale } from "@/contexts/LocaleContext";
 
 interface AddBucketModalProps {
   open: boolean;
@@ -18,6 +19,7 @@ export function AddBucketModal({
   onClose,
   onCreate,
 }: AddBucketModalProps) {
+  const { t } = useLocale();
   const [name, setName] = useState("");
   const [currentInput, setCurrentInput] = useState("0");
   const [targetInput, setTargetInput] = useState("50");
@@ -68,12 +70,12 @@ export function AddBucketModal({
               id="add-goal-modal-title"
               className="font-editorial text-lg font-semibold text-on-surface"
             >
-              Tạo quỹ mục tiêu mới
+              {t("bucketModal.title")}
             </h3>
             <button
               type="button"
               onClick={onClose}
-              aria-label="Đóng"
+              aria-label={t("common.close")}
               className="rounded p-1 text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface cursor-pointer"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -85,14 +87,14 @@ export function AddBucketModal({
               htmlFor="goal-name-input"
               className="text-xs font-medium text-on-surface-variant"
             >
-              Tên quỹ mục tiêu
+              {t("bucketModal.nameLabel")}
             </label>
             <input
               id="goal-name-input"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ví dụ: Quỹ mua xe, Quỹ học bổng..."
+              placeholder={t("bucketModal.namePlaceholder")}
               required
               autoFocus
               className="w-full rounded border border-outline-variant bg-surface-lowest px-3 py-2 text-sm text-on-surface placeholder:text-outline focus:border-primary focus:outline-none"
@@ -105,7 +107,7 @@ export function AddBucketModal({
                 htmlFor="goal-current-input"
                 className="text-xs font-medium text-on-surface-variant"
               >
-                Đã có (triệu VNĐ)
+                {t("bucketModal.currentLabel")}
               </label>
               <input
                 id="goal-current-input"
@@ -124,7 +126,7 @@ export function AddBucketModal({
                 htmlFor="goal-target-input"
                 className="text-xs font-medium text-on-surface-variant"
               >
-                Mục tiêu (triệu VNĐ)
+                {t("bucketModal.targetLabel")}
               </label>
               <input
                 id="goal-target-input"
@@ -145,14 +147,14 @@ export function AddBucketModal({
               onClick={onClose}
               className="rounded border border-outline-variant bg-surface-container px-4 py-2 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-high cursor-pointer"
             >
-              Hủy
+              {t("common.cancel")}
             </button>
             <button
               type="submit"
               disabled={!name.trim()}
               className="rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity hover:opacity-90 cursor-pointer disabled:opacity-45"
             >
-              Tạo quỹ
+              {t("saving.createBucket")}
             </button>
           </div>
         </form>

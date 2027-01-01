@@ -23,12 +23,12 @@ import {
   useState,
   type ChangeEvent,
 } from "react";
+import { useLocale } from "@/contexts/LocaleContext";
 import { useClientNow, useYear } from "@/contexts/YearContext";
+import type { TranslationKey } from "@/i18n";
 import {
-  DEFAULT_QUOTE,
   DEFAULT_SAFE_ZONE_RESERVATIONS,
   DEVICE_GROUPS,
-  QUOTE_PRESETS,
   getDeviceGroupById,
   getPresetById,
   type DeviceGroupId,
@@ -51,13 +51,52 @@ const DEVICE_ICONS: Record<DeviceGroupId, LucideIcon> = {
   fold_inner: Columns2,
 };
 
+const DEVICE_GROUP_LABEL_KEYS: Record<DeviceGroupId, TranslationKey> = {
+  desktop: "wallpaper.device.desktop",
+  mobile: "wallpaper.device.mobile",
+  fold_cover: "wallpaper.device.fold_cover",
+  fold_inner: "wallpaper.device.fold_inner",
+};
+
+const PRESET_SAFE_ZONE_NOTE_KEYS: Record<WallpaperPresetId, TranslationKey> = {
+  desktop_fhd: "wallpaper.note.desktop",
+  desktop_qhd: "wallpaper.note.desktop",
+  desktop_4k: "wallpaper.note.desktop",
+  mobile_9_16: "wallpaper.note.mobile16",
+  mobile_9_20: "wallpaper.note.mobile20",
+  fold_cover_21_9: "wallpaper.note.foldCover",
+  fold_inner_6_5: "wallpaper.note.foldInner",
+};
+
+const QUOTE_PRESET_KEYS: ReadonlyArray<{
+  id: "small_steps" | "discipline" | "one_percent";
+  labelKey: TranslationKey;
+  textKey: TranslationKey;
+}> = [
+  {
+    id: "small_steps",
+    labelKey: "wallpaper.quote.smallStepsLabel",
+    textKey: "wallpaper.quote.smallStepsText",
+  },
+  {
+    id: "discipline",
+    labelKey: "wallpaper.quote.disciplineLabel",
+    textKey: "wallpaper.quote.disciplineText",
+  },
+  {
+    id: "one_percent",
+    labelKey: "wallpaper.quote.onePercentLabel",
+    textKey: "wallpaper.quote.onePercentText",
+  },
+];
+
 const THEME_OPTIONS: ReadonlyArray<{
   id: WallpaperTheme;
-  label: string;
+  labelKey: TranslationKey;
 }> = [
-  { id: "dark_pastel", label: "Tối" },
-  { id: "light_pastel", label: "Trắng" },
-  { id: "photo_overlay", label: "Ảnh Overlay" },
+  { id: "dark_pastel", labelKey: "wallpaper.themeDark" },
+  { id: "light_pastel", labelKey: "wallpaper.themeLight" },
+  { id: "photo_overlay", labelKey: "wallpaper.themePhoto" },
 ];
 
 interface LoadedPhoto {
@@ -118,6 +157,7 @@ function ToggleRow({
 }
 
 export function WallpaperStudio() {
+  const { locale, t } = useLocale();
   const { year } = useYear();
   const clientNow = useClientNow();
 
@@ -126,7 +166,10 @@ export function WallpaperStudio() {
   const [theme, setTheme] = useState<WallpaperTheme>("dark_pastel");
   const [customYear, setCustomYear] = useState<number | null>(null);
   const [showQuote, setShowQuote] = useState(true);
-  const [quote, setQuote] = useState(DEFAULT_QUOTE);
+  const [selectedQuotePresetId, setSelectedQuotePresetId] = useState<
+    "small_steps" | "discipline" | "one_percent" | null
+  >("small_steps");
+  const [customQuote, setCustomQuote] = useState("");
   const [showSafeZone, setShowSafeZone] = useState(true);
   const [safeZoneReservations, setSafeZoneReservations] =
     useState<SafeZoneReservationOptions>(DEFAULT_SAFE_ZONE_RESERVATIONS);
@@ -154,6 +197,14 @@ export function WallpaperStudio() {
   const preset = getPresetById(presetId);
   const activeDeviceGroup = getDeviceGroupById(preset.deviceGroup);
 
+  const quote = useMemo(() => {
+    if (selectedQuotePresetId) {
+      const chip = QUOTE_PRESET_KEYS.find((c) => c.id === selectedQuotePresetId);
+      if (chip) return t(chip.textKey);
+    }
+    return customQuote;
+  }, [selectedQuotePresetId, customQuote, t]);
+
   const { goals, savings, savingsByMonth, loading, source } =
     useWallpaperData(displayYear);
 
@@ -171,6 +222,7 @@ export function WallpaperStudio() {
     () => ({
       preset: getPresetById(presetId),
       theme,
+      locale,
       displayYear,
       currentMonth,
       now: clientNow,
@@ -192,6 +244,7 @@ export function WallpaperStudio() {
       currentMonth,
       displayYear,
       goals,
+      locale,
       mobileLayoutMode,
       photo,
       photoBlurPx,
@@ -235,7 +288,7 @@ export function WallpaperStudio() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      setPhotoError("Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP...).");
+      setPhotoError(t("wallpaper.errInvalidPhoto"));
       return;
     }
 
@@ -251,7 +304,7 @@ export function WallpaperStudio() {
     };
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      setPhotoError("Không thể đọc tệp ảnh này. Vui lòng thử ảnh khác.");
+      setPhotoError(t("wallpaper.errReadPhoto"));
     };
     img.src = objectUrl;
   };
@@ -273,7 +326,8 @@ export function WallpaperStudio() {
     setTheme("dark_pastel");
     setCustomYear(null);
     setShowQuote(true);
-    setQuote(DEFAULT_QUOTE);
+    setSelectedQuotePresetId("small_steps");
+    setCustomQuote("");
     setShowSafeZone(true);
     setSafeZoneReservations(DEFAULT_SAFE_ZONE_RESERVATIONS);
     setShowYearProgress(true);
@@ -291,10 +345,10 @@ export function WallpaperStudio() {
     setExportMessage(null);
     try {
       const filename = await exportWallpaperPng(renderOptions);
-      setExportMessage(`Đã tải ${filename}`);
+      setExportMessage(t("wallpaper.downloaded", { filename }));
     } catch (err) {
       setExportMessage(
-        err instanceof Error ? err.message : "Xuất ảnh PNG thất bại."
+        err instanceof Error ? err.message : t("wallpaper.exportFailed")
       );
     } finally {
       setExporting(false);
@@ -311,7 +365,7 @@ export function WallpaperStudio() {
             className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-on-surface-variant transition-colors duration-120 hover:text-on-surface"
           >
             <ArrowLeft className="h-4 w-4" />
-            Quay lại Home
+            {t("wallpaper.backHome")}
           </Link>
           {exportMessage && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--pastel-green-bg)] px-3 py-1 text-xs font-semibold text-[var(--pastel-green-fg)]">
@@ -324,11 +378,10 @@ export function WallpaperStudio() {
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="font-editorial text-[28px] leading-[36px] md:text-[40px] md:leading-[48px] font-semibold tracking-tight text-on-surface">
-              Thiết kế &amp; Xuất Wallpaper
+              {t("wallpaper.title")}
             </h1>
             <p className="text-sm text-on-surface-variant">
-              Tùy chỉnh năm hiển thị, câu quote truyền cảm hứng, nền ảnh và vùng
-              an toàn trước khi xuất.
+              {t("wallpaper.subtitle")}
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -339,7 +392,7 @@ export function WallpaperStudio() {
               className="inline-flex items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-[13px] font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 disabled:opacity-60 cursor-pointer"
             >
               <Download className="h-4 w-4" />
-              {exporting ? "Đang xuất PNG..." : "Xuất ảnh PNG"}
+              {exporting ? t("wallpaper.exportingPng") : t("wallpaper.exportPng")}
             </button>
           </div>
         </div>
@@ -354,7 +407,7 @@ export function WallpaperStudio() {
             {/* Device Tabs */}
             <div
               role="tablist"
-              aria-label="Chọn thiết bị"
+              aria-label={t("wallpaper.deviceTabsAria")}
               className="flex flex-wrap items-center gap-1"
             >
               {DEVICE_GROUPS.map((group) => {
@@ -374,7 +427,7 @@ export function WallpaperStudio() {
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
-                    <span>{group.label}</span>
+                    <span>{t(DEVICE_GROUP_LABEL_KEYS[group.id])}</span>
                   </button>
                 );
               })}
@@ -384,7 +437,7 @@ export function WallpaperStudio() {
             <div className="flex flex-wrap items-center gap-3">
               <div
                 role="group"
-                aria-label="Chủ đề hình nền"
+                aria-label={t("wallpaper.themeTabsAria")}
                 className="flex items-center gap-1"
               >
                 {THEME_OPTIONS.map((opt) => {
@@ -400,7 +453,7 @@ export function WallpaperStudio() {
                           : "border border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                       }`}
                     >
-                      {opt.label}
+                      {t(opt.labelKey)}
                     </button>
                   );
                 })}
@@ -416,7 +469,10 @@ export function WallpaperStudio() {
             <div className="flex w-full items-center justify-center overflow-hidden">
               <canvas
                 ref={previewCanvasRef}
-                aria-label={`Xem trước Wallpaper ${preset.label} năm ${displayYear}`}
+                aria-label={t("wallpaper.canvasAria", {
+                  preset: preset.label,
+                  year: displayYear,
+                })}
                 className="max-h-[64vh] max-w-full rounded-md border border-outline-variant object-contain"
                 style={{
                   aspectRatio: `${preset.width} / ${preset.height}`,
@@ -428,7 +484,9 @@ export function WallpaperStudio() {
               <div className="mt-4 inline-flex items-center gap-1.5 rounded border border-outline-variant bg-surface-low px-2.5 py-1 text-[11px] text-on-surface-variant">
                 <ShieldAlert className="h-3.5 w-3.5 text-cat-study" />
                 <span>
-                  {preset.safeZoneNote} (tự động ẩn khi xuất PNG)
+                  {t("wallpaper.safeZoneAutoHide", {
+                    note: t(PRESET_SAFE_ZONE_NOTE_KEYS[preset.id]),
+                  })}
                 </span>
               </div>
             )}
@@ -436,15 +494,15 @@ export function WallpaperStudio() {
 
           {/* Quick Info Strip below Preview matching Stitch */}
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-on-surface-variant">
-            <span>
-              Mẹo: Chữ số năm lớn đặt lệch trái và câu quote nghiêng lồng sát
-              bên dưới giúp giữ bố cục thoáng khi đặt làm màn hình khóa.
-            </span>
+            <span>{t("wallpaper.tip")}</span>
             <div className="flex items-center gap-2 shrink-0">
               <span className="tabular-metric text-[11px] text-outline">
                 {loading
-                  ? "Đang đồng bộ..."
-                  : `${goals.length} mục tiêu · ${savings.length} tháng Rank`}
+                  ? t("wallpaper.syncing")
+                  : t("wallpaper.dataSummary", {
+                      goals: goals.length,
+                      savings: savings.length,
+                    })}
               </span>
               <span className="tabular-metric text-xs text-on-surface-variant">
                 PNG · sRGB
@@ -456,14 +514,16 @@ export function WallpaperStudio() {
         {/* Right Inspector Panel (4 cols) matching Stitch */}
         <aside className="xl:col-span-4 flex flex-col justify-between gap-5 rounded-lg border border-outline-variant bg-surface-low p-4">
           <div className="space-y-5">
-            {/* Section 1: Năm & Câu Quote */}
+            {/* Section 1: Year & Quote */}
             <section className="space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-outline">
-                  Năm &amp; Câu Quote
+                  {t("wallpaper.sectionYearQuote")}
                 </h2>
                 <span className="tabular-metric text-[11px] text-outline">
-                  {source === "firestore" ? "Firestore Live" : "Local Preview"}
+                  {source === "firestore"
+                    ? t("common.firestoreLive")
+                    : t("common.localPreview")}
                 </span>
               </div>
 
@@ -472,12 +532,12 @@ export function WallpaperStudio() {
                   htmlFor="wallpaper-year"
                   className="text-sm font-medium text-on-surface"
                 >
-                  Năm hiển thị
+                  {t("wallpaper.displayYear")}
                 </label>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    aria-label="Giảm năm"
+                    aria-label={t("wallpaper.decYear")}
                     onClick={() =>
                       setCustomYear(Math.max(2020, displayYear - 1))
                     }
@@ -501,7 +561,7 @@ export function WallpaperStudio() {
                   />
                   <button
                     type="button"
-                    aria-label="Tăng năm"
+                    aria-label={t("wallpaper.incYear")}
                     onClick={() =>
                       setCustomYear(Math.min(2099, displayYear + 1))
                     }
@@ -514,31 +574,40 @@ export function WallpaperStudio() {
 
               <ToggleRow
                 id="toggle-show-quote"
-                label="Hiển thị câu Quote"
+                label={t("wallpaper.showQuote")}
                 checked={showQuote}
                 onChange={setShowQuote}
               />
 
               <div className="space-y-2">
                 <textarea
-                  aria-label="Câu Quote truyền cảm hứng"
+                  aria-label={t("wallpaper.quoteAria")}
                   rows={2}
                   disabled={!showQuote}
                   value={quote}
-                  onChange={(e) => setQuote(e.target.value)}
-                  placeholder="Nhập câu nhắc nhở truyền cảm hứng..."
+                  onChange={(e) => {
+                    setSelectedQuotePresetId(null);
+                    setCustomQuote(e.target.value);
+                  }}
+                  placeholder={t("wallpaper.quotePlaceholder")}
                   className="font-editorial w-full resize-none rounded border border-outline-variant bg-surface-low px-3 py-2 text-sm italic text-on-surface placeholder:text-outline focus:border-outline focus:outline-none disabled:opacity-50"
                 />
 
                 <div className="flex flex-wrap gap-1.5">
-                  {QUOTE_PRESETS.map((chip) => {
-                    const isSelected = quote.trim() === chip.text;
+                  {QUOTE_PRESET_KEYS.map((chip) => {
+                    const chipText = t(chip.textKey);
+                    const isSelected =
+                      selectedQuotePresetId === chip.id ||
+                      quote.trim() === chipText;
                     return (
                       <button
                         key={chip.id}
                         type="button"
                         disabled={!showQuote}
-                        onClick={() => setQuote(chip.text)}
+                        onClick={() => {
+                          setSelectedQuotePresetId(chip.id);
+                          setCustomQuote(chipText);
+                        }}
                         className={`inline-flex items-center gap-1 rounded border px-2 py-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer disabled:opacity-40 ${
                           isSelected
                             ? "border-primary bg-surface-high text-on-surface"
@@ -546,7 +615,7 @@ export function WallpaperStudio() {
                         }`}
                       >
                         <Sparkles className="h-3 w-3" />
-                        {chip.label}
+                        {t(chip.labelKey)}
                       </button>
                     );
                   })}
@@ -554,11 +623,11 @@ export function WallpaperStudio() {
               </div>
             </section>
 
-            {/* Section 2: Ảnh nền & Độ mờ (Photo Overlay only) */}
+            {/* Section 2: Background Photo & Blur (Photo Overlay only) */}
             {theme === "photo_overlay" && (
               <section className="space-y-3 border-t border-outline-variant pt-5">
                 <h2 className="text-xs font-semibold uppercase tracking-wider text-outline">
-                  Ảnh nền &amp; Độ mờ
+                  {t("wallpaper.sectionPhoto")}
                 </h2>
 
                 <input
@@ -577,15 +646,15 @@ export function WallpaperStudio() {
                   >
                     <ImagePlus className="h-4 w-4 shrink-0" />
                     <span className="truncate">
-                      {photo ? photo.name : "Chọn ảnh nền từ máy..."}
+                      {photo ? photo.name : t("wallpaper.pickPhoto")}
                     </span>
                   </label>
                   {photo && (
                     <button
                       type="button"
                       onClick={handleClearPhoto}
-                      title="Xóa ảnh nền"
-                      aria-label="Xóa ảnh nền"
+                      title={t("wallpaper.clearPhoto")}
+                      aria-label={t("wallpaper.clearPhoto")}
                       className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-outline-variant bg-surface-low text-on-surface-variant hover:bg-surface-high hover:text-on-surface cursor-pointer"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -600,8 +669,7 @@ export function WallpaperStudio() {
                 )}
 
                 <p className="text-[11px] text-on-surface-variant">
-                  Xử lý 100% trên trình duyệt — ảnh cá nhân không bao giờ tải
-                  lên máy chủ.
+                  {t("wallpaper.photoPrivacy")}
                 </p>
 
                 <div className="space-y-1.5 pt-1">
@@ -610,7 +678,7 @@ export function WallpaperStudio() {
                       htmlFor="slider-blur"
                       className="font-medium text-on-surface"
                     >
-                      Độ mờ nền (Blur)
+                      {t("wallpaper.photoBlur")}
                     </label>
                     <span className="tabular-metric font-semibold text-on-surface">
                       {photoBlurPx}px
@@ -634,7 +702,7 @@ export function WallpaperStudio() {
                       htmlFor="slider-scrim"
                       className="font-medium text-on-surface"
                     >
-                      Độ tối lớp phủ (Scrim)
+                      {t("wallpaper.photoScrim")}
                     </label>
                     <span className="tabular-metric font-semibold text-on-surface">
                       {photoScrimPct}%
@@ -654,16 +722,16 @@ export function WallpaperStudio() {
               </section>
             )}
 
-            {/* Section 3: Hiển thị & Vùng an toàn */}
+            {/* Section 3: Display & Safe Zones */}
             <section className="space-y-1 border-t border-outline-variant pt-5">
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-outline">
-                Hiển thị &amp; Vùng an toàn
+                {t("wallpaper.sectionDisplay")}
               </h2>
 
               <ToggleRow
                 id="toggle-safe-zone"
-                label="Hiện lưới xem trước Safe Zone"
-                description="Chỉ hiện đường nét đứt khi xem trước, tự ẩn khi xuất PNG"
+                label={t("wallpaper.showSafeZone")}
+                description={t("wallpaper.showSafeZoneDesc")}
                 checked={showSafeZone}
                 onChange={setShowSafeZone}
               />
@@ -671,15 +739,17 @@ export function WallpaperStudio() {
               {/* Per-region Safe Zone Reservation Toggles */}
               <div className="my-2 rounded border border-outline-variant bg-surface-container/60 px-3 py-1.5">
                 <p className="pt-1 text-[11px] font-semibold uppercase tracking-wider text-outline">
-                  Chừa vùng trên ảnh xuất
+                  {t("wallpaper.reserveHeader")}
                 </p>
 
                 {preset.layoutKind === "desktop_4x3" && (
                   <>
                     <ToggleRow
                       id="toggle-reserve-icons"
-                      label={`Chừa vùng icon Desktop (trái ${Math.round(preset.safeZone.leftPct * 100)}%)`}
-                      description="Tắt để lưới 12 tháng tràn rộng sang lề trái"
+                      label={t("wallpaper.reserveDesktopIcons", {
+                        pct: Math.round(preset.safeZone.leftPct * 100),
+                      })}
+                      description={t("wallpaper.reserveDesktopIconsDesc")}
                       checked={safeZoneReservations.reserveDesktopIcons}
                       onChange={(checked) =>
                         setSafeZoneReservations((prev) => ({
@@ -690,8 +760,10 @@ export function WallpaperStudio() {
                     />
                     <ToggleRow
                       id="toggle-reserve-bottom"
-                      label={`Chừa thanh Taskbar (đáy ${Math.round(preset.safeZone.bottomPct * 100)}%)`}
-                      description="Tắt nếu bạn tự ẩn Taskbar"
+                      label={t("wallpaper.reserveTaskbar", {
+                        pct: Math.round(preset.safeZone.bottomPct * 100),
+                      })}
+                      description={t("wallpaper.reserveTaskbarDesc")}
                       checked={safeZoneReservations.reserveBottomBar}
                       onChange={(checked) =>
                         setSafeZoneReservations((prev) => ({
@@ -708,8 +780,10 @@ export function WallpaperStudio() {
                   <>
                     <ToggleRow
                       id="toggle-reserve-clock"
-                      label={`Chừa đồng hồ Lockscreen (trên ${Math.round(preset.safeZone.topPct * 100)}%)`}
-                      description="Tắt nếu đặt làm màn hình chính không có đồng hồ lớn"
+                      label={t("wallpaper.reserveClock", {
+                        pct: Math.round(preset.safeZone.topPct * 100),
+                      })}
+                      description={t("wallpaper.reserveClockDesc")}
                       checked={safeZoneReservations.reserveTopClock}
                       onChange={(checked) =>
                         setSafeZoneReservations((prev) => ({
@@ -720,8 +794,10 @@ export function WallpaperStudio() {
                     />
                     <ToggleRow
                       id="toggle-reserve-bottom"
-                      label={`Chừa Dock / điều hướng (đáy ${Math.round(preset.safeZone.bottomPct * 100)}%)`}
-                      description="Tắt để nội dung sát cạnh dưới hơn"
+                      label={t("wallpaper.reserveDock", {
+                        pct: Math.round(preset.safeZone.bottomPct * 100),
+                      })}
+                      description={t("wallpaper.reserveDockDesc")}
                       checked={safeZoneReservations.reserveBottomBar}
                       onChange={(checked) =>
                         setSafeZoneReservations((prev) => ({
@@ -737,8 +813,12 @@ export function WallpaperStudio() {
                   <>
                     <ToggleRow
                       id="toggle-reserve-hinge"
-                      label={`Chừa rãnh bản lề Fold (giữa ${Math.round((preset.safeZone.centerGutterPct ?? 0.05) * 100)}%)`}
-                      description="Tắt để thu hẹp khoảng cách giữa 2 nửa màn hình"
+                      label={t("wallpaper.reserveHinge", {
+                        pct: Math.round(
+                          (preset.safeZone.centerGutterPct ?? 0.05) * 100
+                        ),
+                      })}
+                      description={t("wallpaper.reserveHingeDesc")}
                       checked={safeZoneReservations.reserveFoldHinge}
                       onChange={(checked) =>
                         setSafeZoneReservations((prev) => ({
@@ -749,8 +829,10 @@ export function WallpaperStudio() {
                     />
                     <ToggleRow
                       id="toggle-reserve-bottom"
-                      label={`Chừa thanh tác vụ (đáy ${Math.round(preset.safeZone.bottomPct * 100)}%)`}
-                      description="Tắt để nội dung mở rộng xuống cạnh dưới"
+                      label={t("wallpaper.reserveFoldBar", {
+                        pct: Math.round(preset.safeZone.bottomPct * 100),
+                      })}
+                      description={t("wallpaper.reserveFoldBarDesc")}
                       checked={safeZoneReservations.reserveBottomBar}
                       onChange={(checked) =>
                         setSafeZoneReservations((prev) => ({
@@ -765,16 +847,16 @@ export function WallpaperStudio() {
 
               <ToggleRow
                 id="toggle-year-progress"
-                label="Thanh tiến độ năm"
-                description="So sánh % thời gian đã qua & % mục tiêu hoàn thành"
+                label={t("wallpaper.showYearProgress")}
+                description={t("wallpaper.showYearProgressDesc")}
                 checked={showYearProgress}
                 onChange={setShowYearProgress}
               />
 
               <ToggleRow
                 id="toggle-rank-badges"
-                label="Huy hiệu xếp hạng tháng"
-                description="Hiển thị hạng Tiết kiệm (Đồng → Kim cương) trên thẻ tháng"
+                label={t("wallpaper.showRankBadges")}
+                description={t("wallpaper.showRankBadgesDesc")}
                 checked={showRankBadges}
                 onChange={setShowRankBadges}
               />
@@ -782,7 +864,7 @@ export function WallpaperStudio() {
               {preset.deviceGroup === "mobile" && (
                 <div className="pt-3">
                   <p className="mb-1.5 text-xs font-medium text-on-surface">
-                    Bố cục Mobile
+                    {t("wallpaper.mobileLayout")}
                   </p>
                   <div className="grid grid-cols-2 gap-1.5 rounded border border-outline-variant bg-surface-low p-1">
                     <button
@@ -794,7 +876,7 @@ export function WallpaperStudio() {
                           : "text-on-surface-variant hover:text-on-surface"
                       }`}
                     >
-                      2×6 cả năm
+                      {t("wallpaper.mobileGrid")}
                     </button>
                     <button
                       type="button"
@@ -805,7 +887,7 @@ export function WallpaperStudio() {
                           : "text-on-surface-variant hover:text-on-surface"
                       }`}
                     >
-                      Phóng lớn Quý hiện tại
+                      {t("wallpaper.mobileQuarter")}
                     </button>
                   </div>
                 </div>
@@ -820,7 +902,7 @@ export function WallpaperStudio() {
                 htmlFor="select-resolution"
                 className="text-xs font-semibold text-on-surface-variant"
               >
-                Độ phân giải xuất
+                {t("wallpaper.resolutionLabel")}
               </label>
               <select
                 id="select-resolution"
@@ -849,7 +931,7 @@ export function WallpaperStudio() {
                 className="inline-flex flex-1 items-center justify-center gap-1.5 rounded border border-outline-variant bg-surface-container px-3.5 py-2 text-xs font-semibold text-on-surface transition-colors duration-120 hover:bg-surface-high cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Đặt lại
+                {t("common.reset")}
               </button>
               <button
                 type="button"
@@ -858,7 +940,9 @@ export function WallpaperStudio() {
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition-opacity duration-120 hover:opacity-90 disabled:opacity-60 cursor-pointer"
               >
                 <Download className="h-3.5 w-3.5" />
-                {exporting ? "Đang xuất..." : "Xuất PNG"}
+                {exporting
+                  ? t("wallpaper.exportingShort")
+                  : t("wallpaper.exportShort")}
               </button>
             </div>
           </div>

@@ -1,3 +1,7 @@
+"use client";
+
+import { useLocale } from "@/contexts/LocaleContext";
+
 interface FeaturePlaceholderProps {
   code: string;
   title: string;
@@ -11,6 +15,7 @@ export function FeaturePlaceholder({
   description,
   issueNumber,
 }: FeaturePlaceholderProps) {
+  const { t } = useLocale();
   return (
     <div className="space-y-4">
       <div>
@@ -23,9 +28,9 @@ export function FeaturePlaceholder({
         <p className="mt-1 text-sm text-on-surface-variant">{description}</p>
       </div>
       <div className="rounded-md border border-dashed border-outline-variant bg-surface-container p-8 text-sm text-on-surface-variant">
-        Khung điều hướng và design tokens{" "}
-        <span className="font-semibold text-on-surface">Chronicle Slate</span>{" "}
-        đã sẵn sàng. Màn hình này sẽ được triển khai ở Issue{" "}
+        {t("placeholder.bodyPrefix")}
+        <span className="font-semibold text-on-surface">Chronicle Slate</span>
+        {t("placeholder.bodyMiddle")}
         <span className="tabular-metric font-semibold text-on-surface">
           #{issueNumber}
         </span>

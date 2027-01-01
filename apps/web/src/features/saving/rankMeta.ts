@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/i18n";
 import type { SavingRank, SavingRankThresholds } from "@/types/domain";
 
 export const NEGATIVE_BAR_HEX = "#FCA5A5";
@@ -5,9 +6,9 @@ export const EMPTY_BAR_HEX = "#2A2A2A";
 
 export interface SavingRankMeta {
   rank: SavingRank;
-  label: string;
-  shortLabel: string;
-  subtitle: string;
+  labelKey: TranslationKey;
+  shortLabelKey: TranslationKey;
+  subtitleKey: TranslationKey;
   hex: string;
   dotClass: string;
   badgeClass: string;
@@ -16,9 +17,9 @@ export interface SavingRankMeta {
 export const SAVING_RANK_META: Record<SavingRank, SavingRankMeta> = {
   none: {
     rank: "none",
-    label: "Chưa đạt",
-    shortLabel: "Chưa đạt",
-    subtitle: "Dưới mốc đạt chuẩn",
+    labelKey: "saving.rank.none",
+    shortLabelKey: "saving.rank.noneShort",
+    subtitleKey: "saving.rank.noneSub",
     hex: "#919191",
     dotClass: "bg-rank-unranked",
     badgeClass:
@@ -26,9 +27,9 @@ export const SAVING_RANK_META: Record<SavingRank, SavingRankMeta> = {
   },
   bronze: {
     rank: "bronze",
-    label: "Hạng Đồng",
-    shortLabel: "Đồng",
-    subtitle: "Đạt chuẩn",
+    labelKey: "saving.rank.bronze",
+    shortLabelKey: "saving.rank.bronzeShort",
+    subtitleKey: "saving.rank.bronzeSub",
     hex: "#FDBA74",
     dotClass: "bg-rank-bronze",
     badgeClass:
@@ -36,9 +37,9 @@ export const SAVING_RANK_META: Record<SavingRank, SavingRankMeta> = {
   },
   silver: {
     rank: "silver",
-    label: "Hạng Bạc",
-    shortLabel: "Bạc",
-    subtitle: "Vượt chuẩn",
+    labelKey: "saving.rank.silver",
+    shortLabelKey: "saving.rank.silverShort",
+    subtitleKey: "saving.rank.silverSub",
     hex: "#CBD5E1",
     dotClass: "bg-rank-silver",
     badgeClass:
@@ -46,9 +47,9 @@ export const SAVING_RANK_META: Record<SavingRank, SavingRankMeta> = {
   },
   gold: {
     rank: "gold",
-    label: "Hạng Vàng",
-    shortLabel: "Vàng",
-    subtitle: "Xuất sắc",
+    labelKey: "saving.rank.gold",
+    shortLabelKey: "saving.rank.goldShort",
+    subtitleKey: "saving.rank.goldSub",
     hex: "#FDE68A",
     dotClass: "bg-rank-gold",
     badgeClass:
@@ -56,9 +57,9 @@ export const SAVING_RANK_META: Record<SavingRank, SavingRankMeta> = {
   },
   diamond: {
     rank: "diamond",
-    label: "Kim Cương",
-    shortLabel: "Kim Cương",
-    subtitle: "Đột phá",
+    labelKey: "saving.rank.diamond",
+    shortLabelKey: "saving.rank.diamondShort",
+    subtitleKey: "saving.rank.diamondSub",
     hex: "#93C5FD",
     dotClass: "bg-rank-diamond",
     badgeClass:
@@ -81,32 +82,32 @@ export function formatMonthKey(year: number, month: number): string {
 export function getNextRankTarget(
   rank: SavingRank,
   thresholds: SavingRankThresholds
-): { rank: SavingRank; label: string; threshold: number } | null {
+): { rank: SavingRank; labelKey: TranslationKey; threshold: number } | null {
   if (rank === "none") {
     return {
       rank: "bronze",
-      label: SAVING_RANK_META.bronze.label,
+      labelKey: SAVING_RANK_META.bronze.labelKey,
       threshold: thresholds.bronze,
     };
   }
   if (rank === "bronze") {
     return {
       rank: "silver",
-      label: SAVING_RANK_META.silver.label,
+      labelKey: SAVING_RANK_META.silver.labelKey,
       threshold: thresholds.silver,
     };
   }
   if (rank === "silver") {
     return {
       rank: "gold",
-      label: SAVING_RANK_META.gold.label,
+      labelKey: SAVING_RANK_META.gold.labelKey,
       threshold: thresholds.gold,
     };
   }
   if (rank === "gold") {
     return {
       rank: "diamond",
-      label: SAVING_RANK_META.diamond.label,
+      labelKey: SAVING_RANK_META.diamond.labelKey,
       threshold: thresholds.diamond,
     };
   }

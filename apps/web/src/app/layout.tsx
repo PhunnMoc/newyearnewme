@@ -3,6 +3,7 @@ import { Playfair_Display, Raleway, Red_Hat_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { LocaleProvider } from "@/contexts/LocaleContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { YearProvider } from "@/contexts/YearContext";
 import "./globals.css";
@@ -28,23 +29,25 @@ const redHatMono = Red_Hat_Mono({
 export const metadata: Metadata = {
   title: "Chronicle — Yearly Goal & Habit Planner",
   description:
-    "Quản lý kế hoạch 12 tháng, Kanban học tập, thói quen sức khỏe, xếp hạng tiết kiệm và Wallpaper Studio.",
+    "Manage your 12-month plan, Study Kanban board, health habits, saving ranks, and Wallpaper Studio.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
-      lang="vi"
+      lang="en"
       className={`dark ${playfair.variable} ${raleway.variable} ${redHatMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full">
         <ThemeProvider>
-          <AuthProvider>
-            <YearProvider>
-              <AppShell>{children}</AppShell>
-            </YearProvider>
-          </AuthProvider>
+          <LocaleProvider>
+            <AuthProvider>
+              <YearProvider>
+                <AppShell>{children}</AppShell>
+              </YearProvider>
+            </AuthProvider>
+          </LocaleProvider>
         </ThemeProvider>
       </body>
     </html>

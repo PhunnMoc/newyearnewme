@@ -1,4 +1,10 @@
 import {
+  formatMonthName,
+  formatMonthShort,
+  translate,
+  type Locale,
+} from "@/i18n";
+import {
   calculateGoalCompletion,
   calculateYearTimeProgress,
 } from "@/lib/domain";
@@ -26,6 +32,7 @@ import {
 export interface WallpaperRenderOptions {
   preset: WallpaperPreset;
   theme: WallpaperTheme;
+  locale?: Locale;
   displayYear: number;
   currentMonth: number; // 1..12
   now: Date | null;
@@ -77,14 +84,37 @@ interface ThemePalette {
   ranks: Record<Exclude<SavingRank, "none">, RankBadgeStyle>;
 }
 
-const CATEGORY_LEGEND: ReadonlyArray<{ key: GoalCategory; label: string }> = [
-  { key: "study", label: "Học tập" },
-  { key: "health", label: "Sức khỏe" },
-  { key: "saving", label: "Tiết kiệm" },
-  { key: "other", label: "Khác" },
-];
+function getCategoryLegend(
+  locale: Locale
+): ReadonlyArray<{ key: GoalCategory; label: string }> {
+  return [
+    { key: "study", label: translate(locale, "category.study") },
+    { key: "health", label: translate(locale, "category.health") },
+    { key: "saving", label: translate(locale, "category.saving") },
+    { key: "other", label: translate(locale, "category.other") },
+  ];
+}
 
-function getThemePalette(theme: WallpaperTheme): ThemePalette {
+function getThemePalette(theme: WallpaperTheme, locale: Locale): ThemePalette {
+  const rankLabels = {
+    bronze: {
+      label: translate(locale, "saving.rank.bronze"),
+      short: translate(locale, "saving.rank.bronzeShort"),
+    },
+    silver: {
+      label: translate(locale, "saving.rank.silver"),
+      short: translate(locale, "saving.rank.silverShort"),
+    },
+    gold: {
+      label: translate(locale, "saving.rank.gold"),
+      short: translate(locale, "saving.rank.goldShort"),
+    },
+    diamond: {
+      label: translate(locale, "saving.rank.diamond"),
+      short: translate(locale, "saving.rank.diamondShortCompact"),
+    },
+  };
+
   if (theme === "light_pastel") {
     return {
       canvasBg: "#F9F9F9",
@@ -109,10 +139,10 @@ function getThemePalette(theme: WallpaperTheme): ThemePalette {
         other: "#9333EA",
       },
       ranks: {
-        bronze: { bg: "#FFEDD5", fg: "#9A3412", label: "Đồng", short: "Đồng" },
-        silver: { bg: "#E2E8F0", fg: "#334155", label: "Bạc", short: "Bạc" },
-        gold: { bg: "#FDECC8", fg: "#6B440B", label: "Vàng", short: "Vàng" },
-        diamond: { bg: "#D3E5EF", fg: "#183B56", label: "Kim cương", short: "KC" },
+        bronze: { bg: "#FFEDD5", fg: "#9A3412", ...rankLabels.bronze },
+        silver: { bg: "#E2E8F0", fg: "#334155", ...rankLabels.silver },
+        gold: { bg: "#FDECC8", fg: "#6B440B", ...rankLabels.gold },
+        diamond: { bg: "#D3E5EF", fg: "#183B56", ...rankLabels.diamond },
       },
     };
   }
@@ -142,10 +172,10 @@ function getThemePalette(theme: WallpaperTheme): ThemePalette {
         other: "#D8B4FE",
       },
       ranks: {
-        bronze: { bg: "rgba(58, 40, 24, 0.85)", fg: "#FDBA74", label: "Đồng", short: "Đồng" },
-        silver: { bg: "rgba(38, 46, 56, 0.85)", fg: "#CBD5E1", label: "Bạc", short: "Bạc" },
-        gold: { bg: "rgba(58, 46, 26, 0.85)", fg: "#FDE68A", label: "Vàng", short: "Vàng" },
-        diamond: { bg: "rgba(30, 50, 66, 0.88)", fg: "#93C5FD", label: "Kim cương", short: "KC" },
+        bronze: { bg: "rgba(58, 40, 24, 0.85)", fg: "#FDBA74", ...rankLabels.bronze },
+        silver: { bg: "rgba(38, 46, 56, 0.85)", fg: "#CBD5E1", ...rankLabels.silver },
+        gold: { bg: "rgba(58, 46, 26, 0.85)", fg: "#FDE68A", ...rankLabels.gold },
+        diamond: { bg: "rgba(30, 50, 66, 0.88)", fg: "#93C5FD", ...rankLabels.diamond },
       },
     };
   }
@@ -174,10 +204,10 @@ function getThemePalette(theme: WallpaperTheme): ThemePalette {
       other: "#D8B4FE",
     },
     ranks: {
-      bronze: { bg: "#3A2818", fg: "#FDBA74", label: "Đồng", short: "Đồng" },
-      silver: { bg: "#262E36", fg: "#CBD5E1", label: "Bạc", short: "Bạc" },
-      gold: { bg: "#3A2E1A", fg: "#FDE68A", label: "Vàng", short: "Vàng" },
-      diamond: { bg: "#1E3242", fg: "#93C5FD", label: "Kim cương", short: "KC" },
+      bronze: { bg: "#3A2818", fg: "#FDBA74", ...rankLabels.bronze },
+      silver: { bg: "#262E36", fg: "#CBD5E1", ...rankLabels.silver },
+      gold: { bg: "#3A2E1A", fg: "#FDE68A", ...rankLabels.gold },
+      diamond: { bg: "#1E3242", fg: "#93C5FD", ...rankLabels.diamond },
     },
   };
 }
@@ -357,6 +387,7 @@ function drawProgressSection(
   palette: ThemePalette,
   fonts: CanvasFontFamilies,
   scale: number,
+  locale: Locale,
   compact = false
 ): void {
   const padX = Math.round((compact ? 14 : 18) * scale);
@@ -382,14 +413,18 @@ function drawProgressSection(
   ctx.font = makeFont(fonts.sans, labelSize, 600);
   ctx.fillStyle = palette.textMuted;
   ctx.textAlign = "left";
-  ctx.fillText("Thời gian năm", innerX, y1);
+  ctx.fillText(translate(locale, "wallpaper.canvas.timeElapsed"), innerX, y1);
 
   ctx.font = makeFont(fonts.mono, valueSize, 600);
   ctx.fillStyle = palette.textPrimary;
   ctx.textAlign = "right";
   const timeText = compact
     ? `${timePercent}%`
-    : `${timePercent}% · T${isoWeek}/${totalWeeks}`;
+    : translate(locale, "wallpaper.canvas.weekShort", {
+        percent: timePercent,
+        isoWeek,
+        totalWeeks,
+      });
   ctx.fillText(timeText, innerX + innerW, y1);
 
   const bar1Y = y1 + labelSize + Math.round(7 * scale);
@@ -409,7 +444,7 @@ function drawProgressSection(
   ctx.font = makeFont(fonts.sans, labelSize, 600);
   ctx.fillStyle = palette.textMuted;
   ctx.textAlign = "left";
-  ctx.fillText("Mục tiêu hoàn thành", innerX, y2);
+  ctx.fillText(translate(locale, "wallpaper.canvas.goalsCompleted"), innerX, y2);
 
   ctx.font = makeFont(fonts.mono, valueSize, 600);
   ctx.fillStyle = palette.textPrimary;
@@ -443,6 +478,7 @@ interface MonthCardRenderParams {
   palette: ThemePalette;
   fonts: CanvasFontFamilies;
   scale: number;
+  locale: Locale;
   compact?: boolean;
   spacious?: boolean;
 }
@@ -461,6 +497,7 @@ function drawMonthCard(
     palette,
     fonts,
     scale,
+    locale,
     compact = false,
     spacious = false,
   } = params;
@@ -499,7 +536,7 @@ function drawMonthCard(
   ctx.font = makeFont(fonts.sans, headerSize, 700);
   ctx.fillStyle = palette.textPrimary;
   ctx.textAlign = "left";
-  ctx.fillText(`Tháng ${month}`, titleX, headerCenterY);
+  ctx.fillText(formatMonthName(locale, month), titleX, headerCenterY);
 
   // Right cluster: Completion ratio + optional Saving Rank badge
   let rightCursor = rect.x + rect.width - padX;
@@ -568,7 +605,11 @@ function drawMonthCard(
     ctx.fillStyle = palette.textDim;
     ctx.textAlign = "left";
     ctx.textBaseline = "top";
-    ctx.fillText(compact ? "—" : "Chưa có mục tiêu", rect.x + padX, listTop);
+    ctx.fillText(
+      compact ? "—" : translate(locale, "wallpaper.canvas.noGoals"),
+      rect.x + padX,
+      listTop
+    );
     return;
   }
 
@@ -617,7 +658,11 @@ function drawMonthCard(
     const overflowY = listTop + visibleCount * rowStep + itemFontSize * 0.5;
     ctx.font = makeFont(fonts.mono, Math.round(itemFontSize * 0.82), 500);
     ctx.fillStyle = palette.textMuted;
-    ctx.fillText(`+${remaining} mục tiêu khác`, textStartX, overflowY);
+    ctx.fillText(
+      translate(locale, "wallpaper.canvas.moreGoals", { count: remaining }),
+      textStartX,
+      overflowY
+    );
   }
 }
 
@@ -628,27 +673,29 @@ function drawCategoryLegend(
   palette: ThemePalette,
   fonts: CanvasFontFamilies,
   scale: number,
+  locale: Locale,
   align: "left" | "right" = "left"
 ): void {
   const fontSize = Math.round(12 * scale);
   const dotR = Math.max(3, Math.round(4 * scale));
   const itemGap = Math.round(18 * scale);
   const dotGap = Math.round(7 * scale);
+  const legendItems = getCategoryLegend(locale);
 
   ctx.save();
   ctx.font = makeFont(fonts.sans, fontSize, 500);
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
 
-  const widths = CATEGORY_LEGEND.map(
+  const widths = legendItems.map(
     (item) => dotR * 2 + dotGap + ctx.measureText(item.label).width
   );
   const totalW =
-    widths.reduce((acc, w) => acc + w, 0) + itemGap * (CATEGORY_LEGEND.length - 1);
+    widths.reduce((acc, w) => acc + w, 0) + itemGap * (legendItems.length - 1);
 
   let cursorX = align === "right" ? x - totalW : x;
 
-  CATEGORY_LEGEND.forEach((item, idx) => {
+  legendItems.forEach((item, idx) => {
     ctx.beginPath();
     ctx.arc(cursorX + dotR, y, dotR, 0, Math.PI * 2);
     ctx.fillStyle = palette.categories[item.key];
@@ -668,7 +715,8 @@ function drawDesktop4x3(
   layout: ComputedSafeZoneLayout,
   palette: ThemePalette,
   fonts: CanvasFontFamilies,
-  goalsByMonth: Map<number, YearlyGoal[]>
+  goalsByMonth: Map<number, YearlyGoal[]>,
+  locale: Locale
 ): void {
   const scale = options.preset.width / 1920;
   const { contentRect } = layout;
@@ -694,7 +742,9 @@ function drawDesktop4x3(
   ctx.font = makeFont(fonts.mono, 12 * scale, 600);
   ctx.fillStyle = palette.textMuted;
   ctx.fillText(
-    `CHRONICLE · KẾ HOẠCH NĂM ${options.displayYear}`,
+    translate(locale, "wallpaper.canvas.eyebrowDesktop", {
+      year: options.displayYear,
+    }),
     contentRect.x,
     contentRect.y
   );
@@ -747,7 +797,8 @@ function drawDesktop4x3(
       goalSummary.total,
       palette,
       fonts,
-      scale
+      scale,
+      locale
     );
   }
 
@@ -780,12 +831,13 @@ function drawDesktop4x3(
       palette,
       fonts,
       scale,
+      locale,
     });
   }
 
   // Footer Legend
   const footerY = contentRect.y + contentRect.height - Math.round(10 * scale);
-  drawCategoryLegend(ctx, contentRect.x, footerY, palette, fonts, scale, "left");
+  drawCategoryLegend(ctx, contentRect.x, footerY, palette, fonts, scale, locale, "left");
 
   ctx.font = makeFont(fonts.mono, 11 * scale, 500);
   ctx.fillStyle = palette.textDim;
@@ -804,7 +856,8 @@ function drawMobileLayout(
   layout: ComputedSafeZoneLayout,
   palette: ThemePalette,
   fonts: CanvasFontFamilies,
-  goalsByMonth: Map<number, YearlyGoal[]>
+  goalsByMonth: Map<number, YearlyGoal[]>,
+  locale: Locale
 ): void {
   const scale = options.preset.width / 1080;
   const { contentRect } = layout;
@@ -827,7 +880,10 @@ function drawMobileLayout(
   ctx.fillStyle = palette.textPrimary;
   ctx.fillText(
     isQuarterFocus
-      ? `${options.displayYear} · Quý ${quarterInfo.quarter}`
+      ? translate(locale, "wallpaper.canvas.quarterTitle", {
+          year: options.displayYear,
+          quarter: quarterInfo.quarter,
+        })
       : `${options.displayYear}`,
     contentRect.x,
     cursorY
@@ -838,7 +894,13 @@ function drawMobileLayout(
   ctx.fillStyle = palette.textMuted;
   ctx.textAlign = "right";
   ctx.fillText(
-    isQuarterFocus ? quarterInfo.label : "CHRONICLE 12 THÁNG",
+    isQuarterFocus
+      ? translate(locale, "wallpaper.canvas.quarterRange", {
+          quarter: quarterInfo.quarter,
+          start: formatMonthShort(locale, quarterInfo.months[0]),
+          end: formatMonthShort(locale, quarterInfo.months[2]),
+        })
+      : translate(locale, "wallpaper.canvas.eyebrowMobile"),
     contentRect.x + contentRect.width,
     cursorY + Math.round((isQuarterFocus ? 20 : 16) * scale)
   );
@@ -881,6 +943,7 @@ function drawMobileLayout(
       palette,
       fonts,
       scale * 1.05,
+      locale,
       !isQuarterFocus
     );
     cursorY += progH + Math.round(16 * scale);
@@ -910,6 +973,7 @@ function drawMobileLayout(
         palette,
         fonts,
         scale,
+        locale,
         spacious: true,
       });
     });
@@ -940,6 +1004,7 @@ function drawMobileLayout(
         palette,
         fonts,
         scale,
+        locale,
         compact: true,
       });
     }
@@ -952,6 +1017,7 @@ function drawMobileLayout(
     palette,
     fonts,
     scale * 0.95,
+    locale,
     "left"
   );
 }
@@ -962,7 +1028,8 @@ function drawFoldCover(
   layout: ComputedSafeZoneLayout,
   palette: ThemePalette,
   fonts: CanvasFontFamilies,
-  goalsByMonth: Map<number, YearlyGoal[]>
+  goalsByMonth: Map<number, YearlyGoal[]>,
+  locale: Locale
 ): void {
   const scale = options.preset.width / 904;
   const { contentRect } = layout;
@@ -1023,7 +1090,8 @@ function drawFoldCover(
       goalSummary.total,
       palette,
       fonts,
-      scale * 1.15
+      scale * 1.15,
+      locale
     );
     cursorY += progH + Math.round(22 * scale);
   }
@@ -1053,6 +1121,7 @@ function drawFoldCover(
     palette,
     fonts,
     scale: scale * 1.05,
+    locale,
     spacious: true,
   });
 
@@ -1074,7 +1143,11 @@ function drawFoldCover(
   ctx.textAlign = "left";
   ctx.font = makeFont(fonts.sans, 22 * scale, 700);
   ctx.fillStyle = palette.textPrimary;
-  ctx.fillText("3 mục tiêu gần nhất", upcomingRect.x + padX, upcomingRect.y + padY);
+  ctx.fillText(
+    translate(locale, "wallpaper.canvas.upcomingTitle"),
+    upcomingRect.x + padX,
+    upcomingRect.y + padY
+  );
 
   const divY = upcomingRect.y + padY + Math.round(36 * scale);
   ctx.beginPath();
@@ -1091,16 +1164,20 @@ function drawFoldCover(
   if (upcoming.length === 0) {
     ctx.font = makeFont(fonts.sans, 18 * scale, 400);
     ctx.fillStyle = palette.textDim;
-    ctx.fillText("Chưa có mục tiêu nào cho năm này.", upcomingRect.x + padX, listY);
+    ctx.fillText(
+      translate(locale, "wallpaper.canvas.noGoalsYear"),
+      upcomingRect.x + padX,
+      listY
+    );
   } else {
     upcoming.forEach((goal, idx) => {
       const rowY = listY + idx * slotH;
       const centerY = rowY + Math.round(18 * scale);
 
       // Month pill
-      const mText = `T${goal.month}`;
+      const mText = formatMonthShort(locale, goal.month);
       ctx.font = makeFont(fonts.mono, 15 * scale, 600);
-      const pillW = Math.round(46 * scale);
+      const pillW = Math.round(52 * scale);
       const pillH = Math.round(28 * scale);
       drawRoundedRectPath(
         ctx,
@@ -1178,7 +1255,7 @@ function drawFoldCover(
     ctx.fillStyle = m === options.currentMonth ? palette.textPrimary : palette.textMuted;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`T${m}`, cx, lblY);
+    ctx.fillText(formatMonthShort(locale, m), cx, lblY);
   }
 }
 
@@ -1188,7 +1265,8 @@ function drawFoldInnerSplit(
   layout: ComputedSafeZoneLayout,
   palette: ThemePalette,
   fonts: CanvasFontFamilies,
-  goalsByMonth: Map<number, YearlyGoal[]>
+  goalsByMonth: Map<number, YearlyGoal[]>,
+  locale: Locale
 ): void {
   const scale = options.preset.width / 1812;
   const leftHalf = layout.leftHalfRect ?? layout.contentRect;
@@ -1249,7 +1327,8 @@ function drawFoldInnerSplit(
       goalSummary.total,
       palette,
       fonts,
-      scale * 1.15
+      scale * 1.15,
+      locale
     );
   }
 
@@ -1260,6 +1339,7 @@ function drawFoldInnerSplit(
     palette,
     fonts,
     scale * 1.05,
+    locale,
     "right"
   );
 
@@ -1299,8 +1379,45 @@ function drawFoldInnerSplit(
         palette,
         fonts,
         scale: scale * 1.12,
+        locale,
       });
     }
+  }
+}
+
+function getLocalizedGuideLabel(
+  guideId: string,
+  fallback: string,
+  preset: WallpaperPreset,
+  locale: Locale
+): string {
+  switch (guideId) {
+    case "desktop_icons":
+      return translate(locale, "wallpaper.guide.desktopIcons", {
+        pct: Math.round(preset.safeZone.leftPct * 100),
+      });
+    case "taskbar":
+      return translate(locale, "wallpaper.guide.taskbar", {
+        pct: Math.round(preset.safeZone.bottomPct * 100),
+      });
+    case "lockscreen_clock":
+      return translate(locale, "wallpaper.guide.lockscreenClock", {
+        pct: Math.round(preset.safeZone.topPct * 100),
+      });
+    case "mobile_dock":
+      return translate(locale, "wallpaper.guide.mobileDock", {
+        pct: Math.round(preset.safeZone.bottomPct * 100),
+      });
+    case "fold_hinge":
+      return translate(locale, "wallpaper.guide.foldHinge", {
+        pct: Math.round((preset.safeZone.centerGutterPct ?? 0.05) * 100),
+      });
+    case "fold_dock":
+      return translate(locale, "wallpaper.guide.foldDock", {
+        pct: Math.round(preset.safeZone.bottomPct * 100),
+      });
+    default:
+      return fallback;
   }
 }
 
@@ -1308,7 +1425,8 @@ function drawSafeZoneOverlay(
   ctx: CanvasRenderingContext2D,
   options: WallpaperRenderOptions,
   layout: ComputedSafeZoneLayout,
-  fonts: CanvasFontFamilies
+  fonts: CanvasFontFamilies,
+  locale: Locale
 ): void {
   const { width, height } = options.preset;
   const scale = Math.min(width, height) / 1080;
@@ -1361,11 +1479,17 @@ function drawSafeZoneOverlay(
     ctx.restore();
 
     // Label pill centered inside guide
+    const guideLabel = getLocalizedGuideLabel(
+      guide.id,
+      guide.label,
+      options.preset,
+      locale
+    );
     const isVerticalStrip = guide.rect.height > guide.rect.width * 2.2;
     const fontSize = Math.round(14 * scale);
     ctx.save();
     ctx.font = makeFont(fonts.mono, fontSize, 600);
-    const textW = ctx.measureText(guide.label).width;
+    const textW = ctx.measureText(guideLabel).width;
     const padX = Math.round(12 * scale);
     const padY = Math.round(6 * scale);
     const pillW = textW + padX * 2;
@@ -1389,7 +1513,7 @@ function drawSafeZoneOverlay(
     ctx.fillStyle = "#FFFFFF";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(guide.label, 0, 0.5);
+    ctx.fillText(guideLabel, 0, 0.5);
     ctx.restore();
   }
 
@@ -1422,7 +1546,8 @@ export async function renderWallpaper(
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
-  const palette = getThemePalette(options.theme);
+  const locale: Locale = options.locale ?? "en";
+  const palette = getThemePalette(options.theme, locale);
   const fonts = resolveCanvasFonts();
   const layout = computeSafeZoneLayout(
     options.preset,
@@ -1441,18 +1566,18 @@ export async function renderWallpaper(
   drawBackground(ctx, options, palette);
 
   if (options.preset.layoutKind === "desktop_4x3") {
-    drawDesktop4x3(ctx, options, layout, palette, fonts, goalsByMonth);
+    drawDesktop4x3(ctx, options, layout, palette, fonts, goalsByMonth, locale);
   } else if (options.preset.layoutKind === "mobile_2x6") {
-    drawMobileLayout(ctx, options, layout, palette, fonts, goalsByMonth);
+    drawMobileLayout(ctx, options, layout, palette, fonts, goalsByMonth, locale);
   } else if (options.preset.layoutKind === "fold_cover") {
-    drawFoldCover(ctx, options, layout, palette, fonts, goalsByMonth);
+    drawFoldCover(ctx, options, layout, palette, fonts, goalsByMonth, locale);
   } else {
-    drawFoldInnerSplit(ctx, options, layout, palette, fonts, goalsByMonth);
+    drawFoldInnerSplit(ctx, options, layout, palette, fonts, goalsByMonth, locale);
   }
 
   // Safe Zone guide overlay is preview-only; ALWAYS disabled on PNG export!
   if (options.showSafeZone) {
-    drawSafeZoneOverlay(ctx, options, layout, fonts);
+    drawSafeZoneOverlay(ctx, options, layout, fonts, locale);
   }
 }
 
@@ -1481,7 +1606,7 @@ export async function exportWallpaperPng(
   });
 
   if (!blob) {
-    throw new Error("Không thể xuất ảnh PNG từ Canvas.");
+    throw new Error(translate(options.locale ?? "en", "wallpaper.canvas.errBlob"));
   }
 
   const downloadUrl = URL.createObjectURL(blob);
