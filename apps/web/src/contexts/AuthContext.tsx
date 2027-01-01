@@ -64,15 +64,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const auth = getFirebaseAuth();
     if (!auth) return;
 
-    getRedirectResult(auth).catch((err) => {
-      setError(formatAuthError(err));
-    });
+    let active = true;
+    let redirectDone = false;
+    let authStateDone = false;
+
+    const finishLoadingIfReady = () => {
+      if (active && redirectDone && authStateDone) {
+        setLoading(false);
+      }
+    };
+
+    getRedirectResult(auth)
+      .then((result) => {
+        if (active && result?.user) {
+          setUser(result.user);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setError(formatAuthError(err));
+        }
+      })
+      .finally(() => {
+        redirectDone = true;
+        finishLoadingIfReady();
+      });
 
     const unsub = onAuthStateChanged(auth, (nextUser) => {
+      if (!active) return;
       setUser(nextUser);
-      setLoading(false);
+      authStateDone = true;
+      finishLoadingIfReady();
     });
-    return () => unsub();
+
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   const signInWithGoogle = async () => {
