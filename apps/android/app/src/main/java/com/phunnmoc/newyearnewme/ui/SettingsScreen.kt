@@ -69,6 +69,7 @@ fun SettingsScreen(
     onSavePlanYear: (Int) -> Unit,
     onToggleReminder: (String) -> Unit,
     onSyncNow: () -> Unit,
+    onSwitchAccount: () -> Unit,
     onSignOut: () -> Unit,
 ) {
     val palette = LocalChroniclePalette.current
@@ -211,10 +212,10 @@ fun SettingsScreen(
                             .background(palette.surfaceLow)
                             .border(1.dp, palette.outlineVariant, RoundedCornerShape(12.dp))
                             .clickable {
-                                accountNotice = if (isFirebaseConfigured) {
-                                    "Mở hộp thoại chọn tài khoản Google."
+                                if (isFirebaseConfigured) {
+                                    onSwitchAccount()
                                 } else {
-                                    "Thêm google-services.json để liên kết Google Account thật."
+                                    accountNotice = "Thêm google-services.json để liên kết Google Account thật."
                                 }
                             }
                             .padding(horizontal = 10.dp),
