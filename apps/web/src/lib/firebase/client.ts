@@ -31,7 +31,17 @@ let cachedDb: Firestore | null = null;
 export function getFirebaseApp(): FirebaseApp | null {
   if (!isFirebaseConfigured) return null;
   if (cachedApp) return cachedApp;
-  cachedApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  const runtimeAuthDomain =
+    typeof window !== "undefined" && window.location.protocol === "https:"
+      ? window.location.host
+      : firebaseConfig.authDomain;
+  cachedApp =
+    getApps().length > 0
+      ? getApp()
+      : initializeApp({
+          ...firebaseConfig,
+          authDomain: runtimeAuthDomain,
+        });
   return cachedApp;
 }
 

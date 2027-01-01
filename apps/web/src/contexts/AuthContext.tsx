@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
   type User,
 } from "firebase/auth";
@@ -18,6 +20,29 @@ import {
   googleAuthProvider,
   isFirebaseConfigured,
 } from "@/lib/firebase/client";
+
+function getAuthErrorCode(err: unknown): string {
+  return typeof err === "object" && err !== null && "code" in err
+    ? String((err as { code?: unknown }).code)
+    : "";
+}
+
+function formatAuthError(err: unknown): string {
+  const code = getAuthErrorCode(err);
+
+  switch (code) {
+    case "auth/unauthorized-domain":
+      return "Domain hiện tại chưa được cấp phép trong Firebase Authentication (Authorized domains).";
+    case "auth/popup-closed-by-user":
+      return "Đã đóng cửa sổ đăng nhập Google.";
+    case "auth/popup-blocked":
+      return "Trình duyệt đang chặn popup. Đang chuyển sang trang đăng nhập Google...";
+    case "auth/too-many-requests":
+      return "Thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại.";
+    default:
+      return err instanceof Error ? err.message : "Đăng nhập thất bại.";
+  }
+}
 
 interface AuthContextValue {
   user: User | null;
@@ -38,11 +63,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const auth = getFirebaseAuth();
     if (!auth) return;
+
+    let active = true;
+    let redirectDone = false;
+    let authStateDone = false;
+
+    const finishLoadingIfReady = () => {
+      if (active && redirectDone && authStateDone) {
+        setLoading(false);
+      }
+    };
+
+    getRedirectResult(auth)
+      .then((result) => {
+        if (active && result?.user) {
+          setUser(result.user);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setError(formatAuthError(err));
+        }
+      })
+      .finally(() => {
+        redirectDone = true;
+        finishLoadingIfReady();
+      });
+
     const unsub = onAuthStateChanged(auth, (nextUser) => {
+      if (!active) return;
       setUser(nextUser);
-      setLoading(false);
+      authStateDone = true;
+      finishLoadingIfReady();
     });
-    return () => unsub();
+
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   const signInWithGoogle = async () => {
@@ -55,8 +113,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await signInWithPopup(auth, googleAuthProvider);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Đăng nhập thất bại.";
-      setError(msg);
+      const code = getAuthErrorCode(err);
+      if (
+        code === "auth/popup-blocked" ||
+        code === "auth/operation-not-supported-in-this-environment"
+      ) {
+        try {
+          await signInWithRedirect(auth, googleAuthProvider);
+          return;
+        } catch (redirectErr) {
+          setError(formatAuthError(redirectErr));
+          return;
+        }
+      }
+      setError(formatAuthError(err));
     }
   };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   AlertCircle,
   CalendarDays,
@@ -14,7 +15,7 @@ import { useTheme } from "@/contexts/ThemeContext";
 interface GoogleLoginViewProps {
   year: number;
   error: string | null;
-  onSignIn: () => void;
+  onSignIn: () => Promise<void> | void;
 }
 
 export function GoogleLoginView({
@@ -23,6 +24,16 @@ export function GoogleLoginView({
   onSignIn,
 }: GoogleLoginViewProps) {
   const { theme, toggleTheme } = useTheme();
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSignIn = async () => {
+    setSubmitting(true);
+    try {
+      await onSignIn();
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col justify-between bg-background text-on-surface p-6 lg:p-8">
@@ -93,8 +104,9 @@ export function GoogleLoginView({
           <div className="flex flex-col gap-2">
             <button
               type="button"
-              onClick={onSignIn}
-              className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded border border-outline-variant bg-surface-lowest px-4 py-2.5 text-sm font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-container cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              disabled={submitting}
+              onClick={handleSignIn}
+              className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded border border-outline-variant bg-surface-lowest px-4 py-2.5 text-sm font-semibold text-on-surface transition-colors duration-150 hover:bg-surface-container disabled:opacity-60 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <svg
                 width="18"
@@ -120,7 +132,9 @@ export function GoogleLoginView({
                   d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"
                 />
               </svg>
-              <span>Tiếp tục với Google</span>
+              <span>
+                {submitting ? "Đang kết nối Google..." : "Tiếp tục với Google"}
+              </span>
             </button>
           </div>
 
